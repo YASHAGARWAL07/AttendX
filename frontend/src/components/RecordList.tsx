@@ -1,6 +1,7 @@
 import { Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useData } from '../context/DataContext';
+import { useToast } from '../context/ToastContext';
 import { useAction } from '../hooks/useAction';
 import { api } from '../services/api';
 import type { AttendanceRecord } from '../types';
@@ -12,6 +13,7 @@ import RecordForm from './RecordForm';
 export default function RecordList({ records, showDate = true }: { records: AttendanceRecord[]; showDate?: boolean }) {
   const { subjects, reload } = useData();
   const { busy, run } = useAction();
+  const notify = useToast();
   const [editing, setEditing] = useState<AttendanceRecord>();
   const [pendingDelete, setPendingDelete] = useState<AttendanceRecord>();
 
@@ -19,11 +21,31 @@ export default function RecordList({ records, showDate = true }: { records: Atte
 
   async function confirmRemove() {
     if (!pendingDelete) return;
+    const removed = pendingDelete;
     const ok = await run(async () => {
-      await api.delete(`/attendance/${pendingDelete.id}`);
+      await api.delete(`/attendance/${removed.id}`);
       await reload();
-    }, 'Record deleted');
-    if (ok) setPendingDelete(undefined);
+    });
+    if (ok) {
+      setPendingDelete(undefined);
+      notify('Record deleted', 'success', {
+        label: 'Undo',
+        onClick: async () => {
+          try {
+            await api.post('/attendance', {
+              subjectId: removed.subjectId,
+              date: removed.date,
+              slot: removed.slot,
+              status: removed.status,
+            });
+            await reload();
+            notify('Record restored');
+          } catch (e) {
+            notify((e as Error).message, 'error');
+          }
+        },
+      });
+    }
   }
 
   return (

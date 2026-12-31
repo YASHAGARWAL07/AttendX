@@ -29,13 +29,39 @@ export default function MarkButtons({ subjectId, date, slot, record, label }: Pr
   const notify = useToast();
   const [pendingStatus, setPendingStatus] = useState<Mark | null>(null);
 
-  const commitMark = (status: Mark) =>
-    run(async () => {
-      await (record
-        ? api.patch(`/attendance/${record.id}`, { status })
-        : api.post('/attendance', { subjectId, date, slot, status })
-      ).finally(reload);
-    }, status === 'cancelled' ? 'Marked cancelled (excluded from totals)' : `Marked ${status}`);
+  const commitMark = async (status: Mark) => {
+    const previous = record;
+    let createdId: number | null = null;
+    const ok = await run(async () => {
+      if (previous) {
+        await api.patch(`/attendance/${previous.id}`, { status });
+      } else {
+        const created = await api.post<AttendanceRecord>('/attendance', { subjectId, date, slot, status });
+        createdId = created.id;
+      }
+      await reload();
+    });
+    if (ok) {
+      const msg = status === 'cancelled' ? 'Marked cancelled (excluded from totals)' : `Marked ${status}`;
+      notify(msg, 'success', {
+        label: 'Undo',
+        onClick: async () => {
+          try {
+            if (previous) {
+              await api.patch(`/attendance/${previous.id}`, { status: previous.status });
+            } else if (createdId !== null) {
+              await api.delete(`/attendance/${createdId}`);
+            }
+            await reload();
+            notify('Change undone');
+          } catch (e) {
+            notify((e as Error).message, 'error');
+          }
+        },
+      });
+    }
+    return ok;
+  };
 
   const handleClick = (status: Mark) => {
     if (date > today()) {
