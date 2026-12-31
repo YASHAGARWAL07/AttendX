@@ -41,30 +41,33 @@ export default function CalculatorPage() {
   const result = getStats(future.attended, future.conducted);
 
   const verdict = {
-    'no-data': 'Enter some classes to simulate.',
-    safe: `You'd still be eligible, with ${result.canMiss} more ${classWord(result.canMiss)} to spare.`,
-    limit: "You'd be eligible at exactly 75%, but couldn't miss anything more.",
-    below: `You'd need to attend ${result.mustAttend} ${classWord(result.mustAttend)} in a row to recover to 75%.`,
+    'no-data': 'Move a slider to see your new attendance.',
+    safe: `You're safe! You can still miss ${result.canMiss} more ${classWord(result.canMiss)}.`,
+    limit: "You'll be right at 75%. Don't miss any more after this.",
+    below: `Too low. Attend the next ${result.mustAttend} ${classWord(result.mustAttend)} in a row to reach 75%.`,
   }[result.status];
 
   return (
     <>
-      <PageHeader title="Bunk Calculator" subtitle="Try a plan before you skip. Nothing here is saved." />
+      <PageHeader
+        title="Bunk Calculator"
+        subtitle="Check what happens if you miss or attend classes. Nothing here changes your real attendance."
+      />
       <div className="split">
         <section className="card form">
-          <Field label="Subject">
+          <Field label="Choose subject">
             <select value={subject.id} onChange={(e) => setSubjectId(Number(e.target.value))}>
               {subjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
             </select>
           </Field>
-          <Stepper label="Classes you plan to miss" value={miss} onChange={setMiss} />
-          <Stepper label="Classes you'll attend first or after" value={attend} onChange={setAttend} />
+          <Stepper label="How many classes will you miss?" value={miss} onChange={setMiss} />
+          <Stepper label="How many classes will you attend?" value={attend} onChange={setAttend} />
           <button className="button" onClick={() => { setMiss(0); setAttend(0); }}>Reset</button>
         </section>
 
         <section className={`card result ${result.status}`} aria-live="polite">
           <StatusBadge status={result.status} />
-          <span className="muted">Projected attendance</span>
+          <span className="muted">Your attendance will be</span>
           <p className="figure large">{formatPercentage(result.percentage)}</p>
           <div className="bar bar-lg" style={{ alignSelf: 'stretch' }} aria-hidden="true">
             <span style={{ width: `${result.percentage ?? 0}%` }} />
@@ -73,12 +76,12 @@ export default function CalculatorPage() {
           <p>{verdict}</p>
           <dl className="figures">
             {[
-              ['Current', formatPercentage(subject.stats.percentage)],
-              ['Planned absences', miss],
-              ['Projected count', `${future.attended}/${future.conducted}`],
-              ['Can still miss', result.canMiss],
-              ['Needed to recover', result.mustAttend],
-              ['Required (fixed)', `${REQUIRED_THRESHOLD}%`],
+              ['Now', formatPercentage(subject.stats.percentage)],
+              ['Skipping', miss],
+              ['After this', `${future.attended}/${future.conducted}`],
+              ['Can miss more', result.canMiss],
+              ['Must attend', result.mustAttend],
+              ['Minimum needed', `${REQUIRED_THRESHOLD}%`],
             ].map(([label, value]) => (
               <div key={label}>
                 <dt className="muted">{label}</dt>
