@@ -228,22 +228,36 @@ export const adminSuiteRoutes = Router()
     await query('SELECT 1');
     const dbLatencyMs = Date.now() - started;
 
-    const [signups, marks, health] = await Promise.all([
+    const [signups, marks, dailyViews, viewTotals, health] = await Promise.all([
       query<{ day: string; count: number }>(`
         SELECT to_char(d::date, 'YYYY-MM-DD') AS day,
                COUNT(u.id)::int AS count
-        FROM generate_series(current_date - interval '29 days', current_date, interval '1 day') AS d
-        LEFT JOIN users u ON u.created_at::date = d::date
+        FROM generate_series((now() AT TIME ZONE 'Asia/Kolkata')::date - interval '29 days', (now() AT TIME ZONE 'Asia/Kolkata')::date, interval '1 day') AS d
+        LEFT JOIN users u ON (u.created_at AT TIME ZONE 'Asia/Kolkata')::date = d::date
         GROUP BY d
         ORDER BY d ASC
       `),
       query<{ day: string; count: number }>(`
         SELECT to_char(d::date, 'YYYY-MM-DD') AS day,
                COUNT(a.id)::int AS count
-        FROM generate_series(current_date - interval '29 days', current_date, interval '1 day') AS d
-        LEFT JOIN attendance_records a ON a.created_at::date = d::date
+        FROM generate_series((now() AT TIME ZONE 'Asia/Kolkata')::date - interval '29 days', (now() AT TIME ZONE 'Asia/Kolkata')::date, interval '1 day') AS d
+        LEFT JOIN attendance_records a ON (a.created_at AT TIME ZONE 'Asia/Kolkata')::date = d::date
         GROUP BY d
         ORDER BY d ASC
+      `),
+      query<{ day: string; count: number }>(`
+        SELECT to_char(d::date, 'YYYY-MM-DD') AS day,
+               COALESCE(v.views, 0)::int AS count
+        FROM generate_series((now() AT TIME ZONE 'Asia/Kolkata')::date - interval '29 days', (now() AT TIME ZONE 'Asia/Kolkata')::date, interval '1 day') AS d
+        LEFT JOIN site_views v ON v.view_date = d::date
+        ORDER BY d ASC
+      `),
+      query<{ totalViews: number; viewsToday: number; viewsLast7Days: number }>(`
+        SELECT
+          COALESCE(SUM(views), 0)::int AS "totalViews",
+          COALESCE(SUM(views) FILTER (WHERE view_date = (now() AT TIME ZONE 'Asia/Kolkata')::date), 0)::int AS "viewsToday",
+          COALESCE(SUM(views) FILTER (WHERE view_date > (now() AT TIME ZONE 'Asia/Kolkata')::date - interval '7 days'), 0)::int AS "viewsLast7Days"
+        FROM site_views
       `),
       query<{ otpsLast24h: number; failedAdminLogins24h: number; activeLocked: number }>(`
         SELECT
@@ -254,14 +268,17 @@ export const adminSuiteRoutes = Router()
     ]);
 
     const marksMap = new Map(marks.map((m) => [m.day, m.count]));
+    const viewsMap = new Map(dailyViews.map((v) => [v.day, v.count]));
     const activity = signups.map((s) => ({
       day: s.day,
       signups: s.count,
       marks: marksMap.get(s.day) ?? 0,
+      views: viewsMap.get(s.day) ?? 0,
     }));
 
     res.json({
       activity,
+      views: viewTotals[0] ?? { totalViews: 0, viewsToday: 0, viewsLast7Days: 0 },
       health: {
         dbOk: true,
         dbLatencyMs,

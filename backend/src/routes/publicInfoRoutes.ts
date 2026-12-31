@@ -30,4 +30,12 @@ export const publicInfoRoutes = Router()
       ORDER BY holiday_date ASC, lower(title) ASC
     `);
     res.json({ holidays });
+  })
+  .post('/view', async (_req, res) => {
+    await query(`
+      INSERT INTO site_views (view_date, views)
+      VALUES ((now() AT TIME ZONE 'Asia/Kolkata')::date, 1)
+      ON CONFLICT (view_date) DO UPDATE SET views = site_views.views + 1
+    `);
+    res.status(204).end();
   });

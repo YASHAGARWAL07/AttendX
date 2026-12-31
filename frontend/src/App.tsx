@@ -1,7 +1,8 @@
-import { lazy, Suspense } from 'react';
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { lazy, Suspense, useEffect } from 'react';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { Loader } from './components/States';
 import { useAuth } from './context/AuthContext';
+import { api } from './services/api';
 import AppLayout from './layouts/AppLayout';
 import AboutPage from './pages/AboutPage';
 import AdminPage from './pages/AdminPage';
@@ -26,6 +27,21 @@ const AnalyticsPage = lazy(() => import('./pages/AnalyticsPage'));
 
 export default function App() {
   const { user, loading } = useAuth();
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    if (pathname.startsWith('/admin')) return;
+    try {
+      if (sessionStorage.getItem('attendx_view_counted')) return;
+      sessionStorage.setItem('attendx_view_counted', '1');
+    } catch {
+      // ignore storage errors
+    }
+    api.post('/info/view').catch(() => {
+      // non-critical view counter
+    });
+  }, [pathname]);
+
   if (loading) return <Loader />;
 
   const guest = (page: React.ReactNode) => (user ? <Navigate to="/dashboard" replace /> : page);
