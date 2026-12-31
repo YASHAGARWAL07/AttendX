@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { readOnboardingPrefs } from '../components/ImportSubjectsModal';
 import Logo from '../components/Logo';
 import NotificationBell from '../components/NotificationBell';
 import ThemeToggle from '../components/ThemeToggle';
@@ -42,12 +43,15 @@ const MOBILE_LINKS = [
 function TopBar({ onMenu }: { onMenu: () => void }) {
   const { user } = useAuth();
   const { semester } = useData();
+  const prefs = readOnboardingPrefs();
+  const fallbackLabel = [prefs.program, prefs.semester ? `Semester ${prefs.semester}` : ''].filter(Boolean).join(' · ');
+  const semesterLabel = semester.name === 'Current semester' && fallbackLabel ? fallbackLabel : semester.name;
   return (
     <div className="topbar">
       <button className="icon-button menu-button" onClick={onMenu} aria-label="Open menu">
         <Menu size={22} />
       </button>
-      <span className="muted">{semester.name}</span>
+      <span className="muted">{semesterLabel}</span>
       <ThemeToggle />
       <NotificationBell />
       <NavLink to="/settings" className="avatar" aria-label="Your profile">

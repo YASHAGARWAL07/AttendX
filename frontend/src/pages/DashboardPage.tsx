@@ -135,7 +135,7 @@ export default function DashboardPage() {
               <small className="muted">Attendance streak: class days with nothing missed</small>
             </div>
           </div>
-          <div className="card">
+          <div className="card today-card">
             <h3>Today</h3>
             <DaySchedule date={today()} />
           </div>
