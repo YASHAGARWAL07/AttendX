@@ -1,30 +1,11 @@
-import { useState, type FormEvent } from 'react';
 import { useAuth } from '../../context/AuthContext';
-import { CURAJ_SCHOOLS } from '../../data/curajSchools';
-import { useAction } from '../../hooks/useAction';
-import { api } from '../../services/api';
-import type { User } from '../../types';
 import { Field } from '../Field';
 
 export default function ProfileForm() {
-  const { user, setUser } = useAuth();
-  const { busy, error, run } = useAction();
-  const [name, setName] = useState(user!.name);
-  const [department, setDepartment] = useState(user!.department ?? '');
-
-  function save(event: FormEvent) {
-    event.preventDefault();
-    run(async () => {
-      const data = await api.patch<{ user: User }>('/profile', {
-        name,
-        department,
-      });
-      setUser(data.user);
-    }, 'Profile saved');
-  }
+  const { user } = useAuth();
 
   return (
-    <form className="card form" onSubmit={save}>
+    <section className="card form">
       <h2>Profile</h2>
       {user?.enrollment && (
         <Field label="CURAJ enrollment number" hint="Linked university identity">
@@ -32,25 +13,17 @@ export default function ProfileForm() {
         </Field>
       )}
       <Field label="Name">
-        <input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} required />
+        <input value={user!.name} disabled readOnly />
       </Field>
       <Field label="Department">
-        <select value={department} onChange={(e) => setDepartment(e.target.value)} required={Boolean(user?.enrollment)}>
-          <option value="">Select your department</option>
-          {CURAJ_SCHOOLS.map(({ school, departments }) => (
-            <optgroup key={school} label={school}>
-              {departments.map((dept) => (
-                <option key={dept} value={dept}>{dept}</option>
-              ))}
-            </optgroup>
-          ))}
-        </select>
+        <input value={user!.department || 'Not set'} disabled readOnly />
       </Field>
       <Field label="Email" hint="Locked to your verified account for security">
         <input type="email" value={user!.email} disabled readOnly />
       </Field>
-      {error && <p className="error" role="alert">{error}</p>}
-      <button className="button primary" disabled={busy}>Save profile</button>
-    </form>
+      <p className="muted" style={{ margin: 0, fontSize: '0.86rem' }}>
+        Your profile details are locked to your verified university account. Contact the admin if anything needs to be corrected.
+      </p>
+    </section>
   );
 }

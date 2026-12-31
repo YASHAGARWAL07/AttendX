@@ -248,12 +248,13 @@ export async function updateProfile(
   if (email !== undefined && email !== user.email) {
     throw new HttpError(403, 'Email address cannot be changed for security reasons.');
   }
-  await query('UPDATE users SET name = $2, department = $3, updated_at = now() WHERE id = $1', [
-    userId,
-    name,
-    department ?? user.department,
-  ]);
-  return getUser(userId);
+  if (name !== user.name) {
+    throw new HttpError(403, 'Name is locked to your verified account and cannot be changed.');
+  }
+  if (department !== undefined && department !== user.department) {
+    throw new HttpError(403, 'Department is locked to your verified account and cannot be changed.');
+  }
+  return user;
 }
 
 /** Returns the new token version, which signs out every other session. */
