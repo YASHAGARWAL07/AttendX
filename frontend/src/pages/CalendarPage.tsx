@@ -6,6 +6,7 @@ import MonthCalendar from '../components/MonthCalendar';
 import PageHeader from '../components/PageHeader';
 import RecordList from '../components/RecordList';
 import { useData } from '../context/DataContext';
+import { useToast } from '../context/ToastContext';
 import { useAction } from '../hooks/useAction';
 import { api } from '../services/api';
 import type { Mark } from '../types';
@@ -14,6 +15,7 @@ import { formatDate, today } from '../utils/date';
 export default function CalendarPage() {
   const { subjects, records, semester, reload } = useData();
   const { busy, run } = useAction();
+  const notify = useToast();
   const [params, setParams] = useSearchParams();
   const requested = params.get('date') ?? '';
   const date = /^\d{4}-\d{2}-\d{2}$/.test(requested) && !Number.isNaN(Date.parse(requested)) ? requested : today();
@@ -23,12 +25,23 @@ export default function CalendarPage() {
   const canMark = !isFuture && inSemester;
 
   function quickMark(subjectId: number, name: string, status: Mark) {
+    if (isFuture) {
+      notify("You can't mark attendance in advance for future dates.", 'error');
+      return;
+    }
+    if (!inSemester) {
+      notify('This date is outside your current semester dates.', 'error');
+      return;
+    }
     const usedSlots = new Set(
       records.filter((r) => r.subjectId === subjectId && r.date === date).map((r) => r.slot),
     );
     let nextSlot = 1;
     while (usedSlots.has(nextSlot) && nextSlot <= 12) nextSlot += 1;
-    if (nextSlot > 12) return;
+    if (nextSlot > 12) {
+      notify('Maximum 12 classes per day reached for this subject.', 'error');
+      return;
+    }
 
     run(async () => {
       await api.post('/attendance', { subjectId, date, slot: nextSlot, status });
@@ -61,6 +74,9 @@ export default function CalendarPage() {
             <>
               <h3>Timetable</h3>
               <DaySchedule date={date} />
+              {!inSemester && (
+                <p className="muted">This date is outside your current semester dates, so attendance cannot be marked here.</p>
+              )}
               {subjects.length > 0 && inSemester && (
                 <>
                   <h3>Quick mark any subject</h3>

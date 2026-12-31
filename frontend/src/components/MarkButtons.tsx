@@ -1,8 +1,12 @@
 import { Ban, Check, X } from 'lucide-react';
+import { useState } from 'react';
 import { useData } from '../context/DataContext';
+import { useToast } from '../context/ToastContext';
 import { useAction } from '../hooks/useAction';
 import { api } from '../services/api';
 import type { AttendanceRecord, Mark } from '../types';
+import { formatDate, today } from '../utils/date';
+import ConfirmModal from './ConfirmModal';
 
 interface Props {
   subjectId: number;
@@ -18,12 +22,14 @@ const OPTIONS: { status: Mark; label: string; Icon: typeof Check }[] = [
   { status: 'cancelled', label: 'Cancelled', Icon: Ban },
 ];
 
-/** Present / Absent / Cancelled toggle: creates the record the first time, corrects it afterwards. */
+/** Present / Absent / Cancelled toggle: creates the record the first time, confirms before correcting it afterwards. */
 export default function MarkButtons({ subjectId, date, slot, record, label }: Props) {
   const { reload } = useData();
   const { busy, run } = useAction();
+  const notify = useToast();
+  const [pendingStatus, setPendingStatus] = useState<Mark | null>(null);
 
-  const mark = (status: Mark) =>
+  const commitMark = (status: Mark) =>
     run(async () => {
       await (record
         ? api.patch(`/attendance/${record.id}`, { status })
@@ -31,22 +37,50 @@ export default function MarkButtons({ subjectId, date, slot, record, label }: Pr
       ).finally(reload);
     }, status === 'cancelled' ? 'Marked cancelled (excluded from totals)' : `Marked ${status}`);
 
+  const handleClick = (status: Mark) => {
+    if (date > today()) {
+      notify("You can't mark attendance in advance for a future date.", 'error');
+      return;
+    }
+    if (record && record.status !== status) {
+      setPendingStatus(status);
+      return;
+    }
+    commitMark(status);
+  };
+
   return (
-    <div className="mark" role="group" aria-label={`Attendance for ${label}`}>
-      {OPTIONS.map(({ status, label: text, Icon }) => (
-        <button
-          key={status}
-          type="button"
-          className={`mark-button ${status}`}
-          aria-pressed={record?.status === status}
-          disabled={busy || record?.status === status}
-          onClick={() => mark(status)}
-          title={status === 'cancelled' ? 'Cancelled class or holiday (does not affect attendance %)' : undefined}
-        >
-          <Icon size={15} />
-          {text}
-        </button>
-      ))}
-    </div>
+    <>
+      <div className="mark" role="group" aria-label={`Attendance for ${label}`}>
+        {OPTIONS.map(({ status, label: text, Icon }) => (
+          <button
+            key={status}
+            type="button"
+            className={`mark-button ${status}`}
+            aria-pressed={record?.status === status}
+            disabled={busy || record?.status === status}
+            onClick={() => handleClick(status)}
+            title={status === 'cancelled' ? 'Cancelled class or holiday (does not affect attendance %)' : undefined}
+          >
+            <Icon size={15} />
+            {text}
+          </button>
+        ))}
+      </div>
+      {pendingStatus && record && (
+        <ConfirmModal
+          title="Change previous attendance?"
+          message={`Change ${label} on ${formatDate(date)} from "${record.status}" to "${pendingStatus}"?`}
+          confirmLabel="Confirm change"
+          tone="primary"
+          busy={busy}
+          onConfirm={async () => {
+            const ok = await commitMark(pendingStatus);
+            if (ok) setPendingStatus(null);
+          }}
+          onClose={() => setPendingStatus(null)}
+        />
+      )}
+    </>
   );
 }

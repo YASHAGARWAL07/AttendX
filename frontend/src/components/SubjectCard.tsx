@@ -2,6 +2,7 @@ import { Ban, Check, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { formatPercentage, REQUIRED_THRESHOLD } from '../../../shared/attendance';
 import { useData } from '../context/DataContext';
+import { useToast } from '../context/ToastContext';
 import { useAction } from '../hooks/useAction';
 import { api } from '../services/api';
 import type { Mark, Subject } from '../types';
@@ -20,6 +21,7 @@ function advice({ stats }: Subject) {
 export default function SubjectCard({ subject }: { subject: Subject }) {
   const { records, semester, reload } = useData();
   const { busy, run } = useAction();
+  const notify = useToast();
   const { stats } = subject;
   const date = today();
   const { startDate, endDate } = semester;
@@ -31,7 +33,10 @@ export default function SubjectCard({ subject }: { subject: Subject }) {
   while (usedSlots.has(nextSlot) && nextSlot <= 12) nextSlot += 1;
 
   function quickMark(status: Mark) {
-    if (nextSlot > 12) return;
+    if (nextSlot > 12) {
+      notify('Maximum 12 classes per day reached for this subject.', 'error');
+      return;
+    }
     run(async () => {
       await api.post('/attendance', { subjectId: subject.id, date, slot: nextSlot, status });
       await reload();

@@ -4,6 +4,7 @@ interface Props {
   title: string;
   message: string;
   confirmLabel?: string;
+  tone?: 'danger' | 'primary';
   busy?: boolean;
   onConfirm: () => void;
   onClose: () => void;
@@ -13,6 +14,7 @@ export default function ConfirmModal({
   title,
   message,
   confirmLabel = 'Delete',
+  tone = 'danger',
   busy = false,
   onConfirm,
   onClose,
@@ -24,7 +26,12 @@ export default function ConfirmModal({
         <button type="button" className="button" onClick={onClose} disabled={busy}>
           Cancel
         </button>
-        <button type="button" className="button danger-solid" onClick={onConfirm} disabled={busy}>
+        <button
+          type="button"
+          className={`button ${tone === 'primary' ? 'primary' : 'danger-solid'}`}
+          onClick={onConfirm}
+          disabled={busy}
+        >
           {busy ? 'Please wait…' : confirmLabel}
         </button>
       </div>
