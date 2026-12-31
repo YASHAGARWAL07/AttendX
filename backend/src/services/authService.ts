@@ -141,6 +141,7 @@ export async function register(input: {
   email?: string;
   enrollment?: string;
   department?: string;
+  semesterName?: string;
   otp?: string;
   password: string;
 }): Promise<SessionUser> {
@@ -148,6 +149,7 @@ export async function register(input: {
   // Always derive @curaj.ac.in from enrollment number — never trust a client-supplied email.
   const email = enrollment ? `${enrollment.toLowerCase()}@curaj.ac.in` : input.email!.toLowerCase();
   const department = input.department ?? '';
+  const initialSemester = input.semesterName?.trim() || 'Current semester';
   const hash = await bcrypt.hash(input.password, ROUNDS);
 
   return transaction(async (client) => {
@@ -170,8 +172,9 @@ export async function register(input: {
     );
     if (!rows[0]) throw new HttpError(409, 'An account with this email already exists');
 
-    await client.query(`INSERT INTO semesters (user_id, name, is_active) VALUES ($1, 'Current semester', true)`, [
+    await client.query(`INSERT INTO semesters (user_id, name, is_active) VALUES ($1, $2, true)`, [
       rows[0].id,
+      initialSemester,
     ]);
     return {
       user: { id: rows[0].id, name: input.name, email, enrollment, department },
@@ -238,20 +241,16 @@ async function assertPassword(userId: number, password: string) {
 export async function updateProfile(
   userId: number,
   name: string,
-  email: string,
+  email?: string,
   department?: string,
-  currentPassword = '',
 ) {
   const user = await getUser(userId);
-  if (email !== user.email) {
-    await assertPassword(userId, currentPassword);
-    const [taken] = await query('SELECT 1 FROM users WHERE email = $1', [email]);
-    if (taken) throw new HttpError(409, 'An account with this email already exists');
+  if (email !== undefined && email !== user.email) {
+    throw new HttpError(403, 'Email address cannot be changed for security reasons.');
   }
-  await query('UPDATE users SET name = $2, email = $3, department = $4, updated_at = now() WHERE id = $1', [
+  await query('UPDATE users SET name = $2, department = $3, updated_at = now() WHERE id = $1', [
     userId,
     name,
-    email,
     department ?? user.department,
   ]);
   return getUser(userId);

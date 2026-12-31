@@ -56,8 +56,8 @@ export const me: RequestHandler = async (req, res) => {
 };
 
 export const updateProfile: RequestHandler = async (req, res) => {
-  const { name, email, department, currentPassword } = schemas.profile.parse(req.body);
-  res.json({ user: await auth.updateProfile(res.locals.userId, name, email, department, currentPassword) });
+  const { name, email, department } = schemas.profile.parse(req.body);
+  res.json({ user: await auth.updateProfile(res.locals.userId, name, email, department) });
 };
 
 export const changePassword: RequestHandler = async (req, res) => {

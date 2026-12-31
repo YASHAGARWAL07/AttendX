@@ -288,11 +288,13 @@ describe('semesters and account', () => {
     assert.equal((await alice.send('DELETE', `/semesters/${created.body.id}`)).status, 400);
   });
 
-  it('needs the password to change email', async () => {
+  it('blocks email changes for security', async () => {
     const change = { name: 'Alice', email: 'new@example.com' };
-    assert.equal((await alice.send('PATCH', '/profile', change)).status, 400);
-    const response = await alice.send('PATCH', '/profile', { ...change, currentPassword: 'correct-horse-1' });
-    assert.equal(response.body.user.email, 'new@example.com');
+    assert.equal((await alice.send('PATCH', '/profile', change)).status, 403);
+    assert.equal((await alice.send('PATCH', '/profile', { ...change, currentPassword: 'correct-horse-1' })).status, 403);
+    const updated = await alice.send('PATCH', '/profile', { name: 'Alice Updated' });
+    assert.equal(updated.status, 200);
+    assert.equal(updated.body.user.email, 'alice@example.com');
   });
 
   it('signs out other sessions on password change', async () => {

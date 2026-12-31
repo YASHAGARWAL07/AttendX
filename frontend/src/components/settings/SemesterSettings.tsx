@@ -6,12 +6,24 @@ import { api } from '../../services/api';
 import type { Semester } from '../../types';
 import ConfirmModal from '../ConfirmModal';
 import { Field } from '../Field';
+import { readOnboardingPrefs } from '../ImportSubjectsModal';
+
+function suggestedSemesterName(currentName: string) {
+  if (currentName !== 'Current semester') return { name: currentName, prefilled: false };
+  const prefs = readOnboardingPrefs();
+  const label = [prefs.program, prefs.semester ? `Semester ${prefs.semester}` : '']
+    .filter(Boolean)
+    .join(' · ')
+    .slice(0, 60);
+  return label ? { name: label, prefilled: true } : { name: currentName, prefilled: false };
+}
 
 function SemesterForm({ semester }: { semester: Semester }) {
   const { reload } = useData();
   const { busy, error, run } = useAction();
+  const initial = suggestedSemesterName(semester.name);
   const [form, setForm] = useState({
-    name: semester.name,
+    name: initial.name,
     startDate: semester.startDate ?? '',
     endDate: semester.endDate ?? '',
   });
@@ -34,7 +46,10 @@ function SemesterForm({ semester }: { semester: Semester }) {
 
   return (
     <form className="form" onSubmit={save}>
-      <Field label="Semester name">
+      <Field
+        label="Semester name"
+        hint={initial.prefilled ? 'Prefilled from your signup details — click Save semester to apply' : undefined}
+      >
         <input {...bind('name')} maxLength={60} required />
       </Field>
       <div className="row">

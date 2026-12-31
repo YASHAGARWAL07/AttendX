@@ -6,6 +6,7 @@ interface RegisterInput {
   name: string;
   enrollment: string;
   department: string;
+  semesterName?: string;
   otp: string;
   password: string;
 }

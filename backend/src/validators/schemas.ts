@@ -32,6 +32,7 @@ export const register = z
     name: required(60),
     enrollment: enrollment.optional(),
     department: text(120).optional(),
+    semesterName: text(60).optional(),
     email: email.optional(),
     otp: otp.optional(),
     password: newPassword,
@@ -72,7 +73,7 @@ export const resetPassword = z.object({
 
 export const profile = z.object({
   name: required(60),
-  email,
+  email: email.optional(),
   department: text(120).optional(),
   currentPassword: z.string().max(200).optional(),
 });

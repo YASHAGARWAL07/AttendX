@@ -100,10 +100,15 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
               // ignore storage errors
             }
           }
+          const semesterLabel = [
+            form.program,
+            form.semester ? `Semester ${form.semester}` : '',
+          ].filter(Boolean).join(' · ').slice(0, 60);
           await register({
             name: form.name,
             enrollment: normalizedEnrollment,
             department: form.department,
+            semesterName: semesterLabel || undefined,
             otp: form.otp.trim(),
             password: form.password,
           });
