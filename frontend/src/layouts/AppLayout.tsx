@@ -5,6 +5,7 @@ import {
   Calculator,
   CalendarDays,
   Clock,
+  Info,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -89,9 +90,14 @@ export default function AppLayout() {
               </NavLink>
             ))}
           </nav>
-          <button className="nav-link logout" onClick={() => run(logout)}>
-            <LogOut size={18} /> Log out
-          </button>
+          <div className="sidebar-footer">
+            <NavLink to="/about" className="nav-link">
+              <Info size={18} /> About
+            </NavLink>
+            <button className="nav-link logout" onClick={() => run(logout)}>
+              <LogOut size={18} /> Log out
+            </button>
+          </div>
         </aside>
         {open && <div className="backdrop" onClick={() => setOpen(false)} />}
 
