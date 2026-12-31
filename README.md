@@ -54,6 +54,7 @@ AttendX is designed around one strict rule enforced everywhere — in the UI, ca
   - **Attendance Calendar** + **Academic & Holidays Calendar** — tap any past or current date to mark or update any subject directly (even without a timetable), view 2026–2027 reference holidays, semester milestones, and custom exam dates.
   - **Strict attendance safeguards** — future dates cannot be marked in advance (blocked in both UI and IST backend check), editing previous attendance asks for confirmation before saving, every invalid action shows a clear message, and a one-tap **Undo** button appears in toasts after marking, changing, or deleting a record.
   - **Bunk Calculator** — written in plain, everyday student language to simulate skipping or attending classes per subject against the fixed 75% rule.
+  - **Plan Remaining Classes** — enter how many more classes are left (or estimated) on any subject's detail page to see exactly how many you can safely miss and how many you must attend (also previewed on each dashboard card).
   - **Analytics & Reports** — dark-mode-aware Recharts bar & monthly trend charts, subject performance table, **CSV export**, and **print-ready PDF** report.
   - **Notifications** — dedicated `/notifications` page and top-bar popover for `Below 75%`, `Eligible · Limit`, and `Recovered` alerts.
 - **Account & UX**
@@ -66,11 +67,14 @@ AttendX is designed around one strict rule enforced everywhere — in the UI, ca
   - **About** (`/about`, also linked above Log out in the sidebar), detailed student-friendly **Documentation** (`/docs`), and **Feedback** (`/feedback`) pages.
 
 ### For Administrators (`/admin`)
-- Separate cookie-authenticated admin dashboard (`ADMIN_USERNAME` + `ADMIN_PASSWORD`).
-- Platform KPIs (**Students**, **Verified**, **Below 75%**, **Subjects**, **Marks recorded**, **Feedback**) and department distribution bars.
-- **Students management**: search, filter (`All` / `Verified` / `Locked`), view each student's subjects & 75% status, edit profile/verification, unlock accounts, revoke active sessions, delete accounts, and export CSV.
-- **Feedback moderation** (view ratings/categories and delete entries).
-- **Persistent Audit Log** recording every admin login (success & failure), edit, unlock, session revocation, deletion, and export with timestamp and IP.
+- Separate cookie-authenticated admin dashboard (`ADMIN_USERNAME` + `ADMIN_PASSWORD`), accessible via `/admin` or the subtle **Admin login** link under the login form.
+- Platform KPIs (**Students**, **Verified**, **Below 75%**, **Subjects**, **Marks recorded**, **Feedback**), department distribution bars, **14/30-day activity chart** (daily signups & marks recorded), and **System Health** card (Neon DB latency, Brevo status, OTPs sent in 24h, failed admin logins, locked accounts).
+- **Students & Data Management**: search, filter (`All` / `Verified` / `Below 75%` / `Locked`), department filter, pagination (20/page), edit enrollment/email/name/department/verification, **add or delete a student's semesters and subjects**, unlock accounts, revoke active sessions, **send password-reset OTP email**, delete accounts, and export **All Students CSV** or **Below-75% Report CSV** (by department).
+- **Schools & Programs Catalog**: add, edit, and delete CURAJ schools, departments, programs, and semester counts (`1–12`) stored in PostgreSQL, synced automatically to signup dropdowns. Includes one-click seed for all **14 schools, 37 departments, and 63 programs**.
+- **Broadcast Announcements**: publish notice banners (`info` / `warning` / `success`) with optional expiry dates and live/hidden toggles shown at the top of every student's dashboard with a dismiss button.
+- **Central University Holidays**: manage official CURAJ holidays/exams in PostgreSQL (with one-click 2026–2027 seed), synced automatically to every student's Attendance Calendar.
+- **Feedback Workflow**: filter by category and status, mark submissions as `Open` / `Reviewed` / `Resolved`, or delete entries.
+- **Persistent Audit Log**: paginated log (25/page) with **CSV export** recording every admin login (success & failure), edit, unlock, reset request, revocation, deletion, and export with timestamp and IP.
 
 ---
 
@@ -116,7 +120,7 @@ Verified boundary cases:
 AttendX/
 ├── backend/
 │   ├── db/
-│   │   ├── migrations/           # Sequential SQL migrations (001 through 008)
+│   │   ├── migrations/           # Sequential SQL migrations (001 through 010)
 │   │   └── schema.sql            # Full reference PostgreSQL schema
 │   ├── src/
 │   │   ├── config/               # Zod env validation, Neon pg.Pool, migration runner
@@ -171,6 +175,8 @@ Applied in order automatically via `npm run db:migrate`:
 | `006_reset_otp.sql` | Adds `purpose` (`'register' \| 'reset'`) to isolate signup and reset OTPs |
 | `007_feedback.sql` | Adds `feedback` table (supports signed-in and anonymous submissions) |
 | `008_admin_audit_logs.sql` | Adds `admin_audit_logs` table for `/admin` accountability |
+| `009_curaj_catalog.sql` | Adds `curaj_schools`, `curaj_departments`, and `curaj_programs` (dynamic signup catalog) |
+| `010_admin_suite.sql` | Adds `announcements`, `university_holidays`, and `feedback.status` workflow column |
 
 ---
 
@@ -186,8 +192,9 @@ All paths are prefixed with `/api`. State-changing requests require the `X-CSRF-
 - **Attendance:** `GET/POST /attendance`, `PATCH/DELETE /attendance/:id`
 - **Timetable:** `GET/POST /timetable`, `PATCH/DELETE /timetable/:id`
 - **Notifications:** `GET /notifications`, `PATCH /notifications/:id/read`, `POST /notifications/read-all`
+- **Public Catalog & Info:** `GET /catalog`, `GET /info/announcements`, `GET /info/holidays`
 - **Feedback:** `POST /feedback`
-- **Admin:** `GET /admin/me`, `POST /admin/login`, `POST /admin/logout`, `GET /admin/overview`, `GET/PATCH/DELETE /admin/students/:id`, `POST /admin/students/:id/unlock`, `POST /admin/students/:id/revoke-sessions`, `DELETE /admin/feedback/:id`, `GET /admin/export/students`
+- **Admin:** `GET /admin/me`, `POST /admin/login`, `POST /admin/logout`, `GET /admin/overview`, `GET /admin/analytics`, `GET/PATCH/DELETE /admin/students/:id`, `POST /admin/students/:id/unlock`, `POST /admin/students/:id/revoke-sessions`, `POST /admin/students/:id/send-reset`, `POST /admin/students/:id/semesters`, `PATCH/DELETE /admin/semesters/:id`, `POST /admin/students/:id/subjects`, `PATCH/DELETE /admin/subjects/:id`, `/admin/catalog/*` (schools, departments, programs, seed), `/admin/announcements/*`, `/admin/holidays/*`, `PATCH/DELETE /admin/feedback/:id`, `GET /admin/export/students`, `GET /admin/export/below-75`, `GET /admin/export/audit`
 
 ---
 
