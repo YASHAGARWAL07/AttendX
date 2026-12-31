@@ -48,7 +48,7 @@ export const CURAJ_DEPARTMENT_PROGRAMS: Record<string, ProgramMeta[]> = {
   ],
   'Computer Science and Engineering': [
     { name: 'B.Tech (CSE)', semesters: 8 },
-    { name: 'M.Tech CSE (Information Security)', semesters: 4 },
+    { name: 'M.Tech CSE', semesters: 4 },
   ],
   'Electronics and Communication Engineering': [
     { name: 'B.Tech (ECE)', semesters: 8 },

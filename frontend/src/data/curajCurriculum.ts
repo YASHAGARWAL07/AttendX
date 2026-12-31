@@ -12,7 +12,7 @@ export const CURAJ_CURRICULUM: Record<string, Record<string, Record<string, stri
       '7': ['Project Design', 'Program Elective I', 'Program Elective II', 'Open Elective I', 'Project Design Lab', 'Project/Dissertation-I'],
       '8': ['SSR/MOOCs', 'Program Elective III', 'Open Elective-II', 'Project/Dissertation-II', 'Fitness', 'Societal Interface'],
     },
-    'M.Tech CSE (Information Security)': {
+    'M.Tech CSE': {
       '1': [
         'Mathematical Foundations of Computer Science',
         'Advanced Data Structures and Algorithms',
