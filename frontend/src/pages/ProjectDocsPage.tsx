@@ -98,12 +98,13 @@ export default function ProjectDocsPage() {
               If the semester has already started, you can enter how many classes were held before you joined.
             </li>
             <li>
-              <strong>Mark attendance daily:</strong> Your weekly timetable appears on the dashboard so you can tap <strong>Present</strong>, <strong>Absent</strong>,
-              or <strong>Cancelled</strong> (for holidays/cancelled classes). Cancelled classes never affect your percentage.
+              <strong>Mark attendance daily:</strong> Mark <strong>Present</strong>, <strong>Absent</strong>, or <strong>Cancelled</strong> in one tap
+              from your dashboard subject cards, today&apos;s timetable, or by tapping any past/current date on the Attendance Calendar.
+              Editing a previous mark asks for confirmation first, future dates are blocked, and every action shows a quick <strong>Undo</strong> button.
             </li>
             <li>
-              <strong>Plan ahead &amp; export:</strong> The Bunk Calculator lets you test &ldquo;what if I miss 2 classes?&rdquo; without touching real records.
-              Analytics shows charts and lets you download a CSV or print a PDF report.
+              <strong>Plan ahead &amp; export:</strong> Use the Bunk Calculator to test skipping or attending classes in plain language,
+              or enter how many more classes are left in a subject to see how many you can safely miss. Analytics shows charts and lets you download a CSV or print a PDF report.
             </li>
           </ol>
         </section>
@@ -176,7 +177,7 @@ export default function ProjectDocsPage() {
               <h3>Backend &amp; Database</h3>
               <ul className="doc-list">
                 <li><strong>Node.js + Express 5 + TypeScript:</strong> Split into routes, controllers, and services so each file has one clear job.</li>
-                <li><strong>Neon PostgreSQL:</strong> Hosted SQL database with SSL, pooling, and migrations (<code>001–008</code>).</li>
+                <li><strong>Neon PostgreSQL:</strong> Hosted SQL database with SSL, pooling, and migrations (<code>001–010</code>).</li>
                 <li><strong>Zod validation:</strong> Checks every request body and query before touching the database.</li>
                 <li><strong>Brevo API:</strong> Sends 6-digit OTP emails for registration and password resets.</li>
                 <li><strong>PWA support:</strong> Web manifest and service worker for phone home-screen install.</li>
@@ -206,8 +207,11 @@ export default function ProjectDocsPage() {
                 <tr><td><code>attendance_records</code></td><td>Date, slot number (1–12), and status (<code>present</code>, <code>absent</code>, or <code>cancelled</code>). Prevents duplicate marks on the same slot.</td></tr>
                 <tr><td><code>timetable</code></td><td>Weekly recurring class slots (weekday, start/end time, room) with overlap checks.</td></tr>
                 <tr><td><code>notifications</code></td><td>Automatic alerts when a subject drops below 75%, hits the exact limit, or recovers.</td></tr>
-                <tr><td><code>feedback</code></td><td>Student feedback, optional 1–5 rating, and category (supports anonymous submissions).</td></tr>
-                <tr><td><code>admin_audit_logs</code></td><td>Record of every admin action (sign-in, edits, unlocks, deletions, exports) with time and IP.</td></tr>
+                <tr><td><code>feedback</code></td><td>Student feedback, optional 1–5 rating, category, and workflow status (<code>open</code>, <code>reviewed</code>, <code>resolved</code>).</td></tr>
+                <tr><td><code>curaj_schools</code> / <code>departments</code> / <code>programs</code></td><td>Dynamic university catalog managed from <code>/admin</code> that powers signup dropdowns (14 schools, 37 departments, 63 programs).</td></tr>
+                <tr><td><code>announcements</code></td><td>Broadcast notice banners posted by admins to appear on every student&apos;s dashboard with optional expiry dates.</td></tr>
+                <tr><td><code>university_holidays</code></td><td>Central university holidays &amp; exam dates managed from <code>/admin</code> and synced to every student&apos;s calendar.</td></tr>
+                <tr><td><code>admin_audit_logs</code></td><td>Record of every admin action (sign-in, edits, unlocks, reset requests, deletions, exports) with time and IP.</td></tr>
               </tbody>
             </table>
           </div>
@@ -221,7 +225,7 @@ export default function ProjectDocsPage() {
           <pre className="doc-tree">{`AttendX/
 ├── backend/                  # Express REST API + PostgreSQL
 │   ├── db/
-│   │   ├── migrations/       # Sequential SQL changes (001 through 008)
+│   │   ├── migrations/       # Sequential SQL changes (001 through 010)
 │   │   └── schema.sql        # Full reference schema
 │   ├── src/
 │   │   ├── config/           # Environment checks, Neon DB pool, migration runner
@@ -260,8 +264,9 @@ export default function ProjectDocsPage() {
             <li><code>/api/timetable</code> — Manage weekly classes with automatic clash detection.</li>
             <li><code>/api/notifications</code> — List alerts and mark individual or all alerts as read.</li>
             <li><code>/api/semesters</code> — Switch between semesters and manage start/end dates.</li>
+            <li><code>/api/catalog</code> &amp; <code>/api/info/*</code> — Live CURAJ schools/departments/programs, active broadcast announcements, and university holidays.</li>
             <li><code>/api/feedback</code> — Save student feedback (signed in or anonymous).</li>
-            <li><code>/api/admin/*</code> — Separate admin login, KPIs, student management, CSV export, and audit logs.</li>
+            <li><code>/api/admin/*</code> — Separate admin login, KPIs, 14/30-day activity charts, system health, student/semester/subject management, catalog/announcements/holidays CRUD, feedback workflow, CSV exports, and audit logs.</li>
           </ul>
         </section>
 
@@ -278,6 +283,7 @@ export default function ProjectDocsPage() {
                 <li>Sessions use <code>HttpOnly</code> cookies and are revoked immediately on logout or password reset.</li>
                 <li>Every database query is parameterized to prevent SQL injection, and foreign keys isolate each student&apos;s data.</li>
                 <li>Repeated failed logins temporarily lock the account, and all forms are rate-limited and validated.</li>
+                <li>Verified profile details (enrollment, name, department, and email) are locked on both frontend and backend after signup.</li>
                 <li>Admin access uses separate credentials, a stricter cookie, and logs every action in <code>admin_audit_logs</code>.</li>
               </ul>
             </div>
