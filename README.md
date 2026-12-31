@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="frontend/public/attendx-icon.png" alt="AttendX Logo" width="88" />
+</p>
+
 # AttendX
 
 **Stay aware. Stay eligible.**  
@@ -45,18 +49,21 @@ AttendX is designed around one strict rule enforced everywhere — in the UI, ca
   - Live **search, filter chips** (`All`, `Eligible`, `At limit`, `Below 75%`), **sorting**, and **card / compact table** view toggle.
   - **Cancelled / Holiday** class marking — excluded from attended/conducted totals, streaks, and monthly trends.
 - **Daily Tracking & Planning**
-  - **Dashboard** leading with subject-wise eligibility, supplementary overall attendance, streak counter, upcoming class reminder banner, and quick manual-entry access.
+  - **Dashboard** with live date and time clock, subject-wise eligibility cards (with subtle status colors and progress bars), supplementary overall attendance, streak counter, upcoming class reminder banner, and quick **Present / Absent / Cancelled** marking right on each card.
   - **Timetable** with weekly schedule, clash detection, one-tap **Present / Absent / Cancelled** marking, and **"Mark all present / Mark holiday"** bulk day actions.
-  - **Attendance Calendar** + **Academic & Holidays Calendar** (2026–2027 reference holidays, semester milestones, custom exam dates, and one-click holiday cancellation).
-  - **Bunk Calculator** — simulate missing or attending future classes per subject against the fixed 75% rule with an animated progress bar.
+  - **Attendance Calendar** + **Academic & Holidays Calendar** — tap any past or current date to mark or update any subject directly (even without a timetable), view 2026–2027 reference holidays, semester milestones, and custom exam dates.
+  - **Strict attendance safeguards** — future dates cannot be marked in advance (blocked in both UI and IST backend check), editing previous attendance asks for confirmation before saving, every invalid action shows a clear message, and a one-tap **Undo** button appears in toasts after marking, changing, or deleting a record.
+  - **Bunk Calculator** — written in plain, everyday student language to simulate skipping or attending classes per subject against the fixed 75% rule.
   - **Analytics & Reports** — dark-mode-aware Recharts bar & monthly trend charts, subject performance table, **CSV export**, and **print-ready PDF** report.
   - **Notifications** — dedicated `/notifications` page and top-bar popover for `Below 75%`, `Eligible · Limit`, and `Recovered` alerts.
-- **UX, Theme & PWA**
+- **Account & UX**
+  - **Locked verified profile** — Enrollment Number, Name, Department, and Email are read-only on both frontend and backend once registered; contact admin for corrections.
+  - **Auto-prefilled semester** — initial semester name is automatically prefilled from signup program/semester details (and shown in the top bar).
   - **Light & Dark Mode** toggle next to the notification bell and profile avatar.
   - Responsive layout with a **mobile bottom navigation bar** (`Home`, `Subjects`, `Schedule`, `Calc`, `Calendar`).
   - **Skeleton loaders**, styled confirmation modals (no browser `confirm()` popups), password strength indicator, and subtle hover/entrance animations.
-  - **Installable PWA** (`manifest.webmanifest` + service worker that never caches `/api/*`).
-  - **About** (`/about`), detailed student-friendly **Documentation** (`/docs`), and **Feedback** (`/feedback`) pages.
+  - **Installable PWA** (`manifest.webmanifest` + `attendx-icon.png` + service worker that never caches `/api/*`).
+  - **About** (`/about`, also linked above Log out in the sidebar), detailed student-friendly **Documentation** (`/docs`), and **Feedback** (`/feedback`) pages.
 
 ### For Administrators (`/admin`)
 - Separate cookie-authenticated admin dashboard (`ADMIN_USERNAME` + `ADMIN_PASSWORD`).
@@ -123,7 +130,7 @@ AttendX/
 │   │   └── server.ts             # Startup DB check, listener & graceful shutdown
 │   └── tests/api.test.ts         # End-to-end API tests (wipes TEST_DATABASE_URL)
 ├── frontend/
-│   ├── public/                   # favicon.svg, manifest.webmanifest, sw.js, yash-photo.jpeg
+│   ├── public/                   # attendx-icon.png, attendx-logo.jpg, manifest.webmanifest, sw.js, yash-photo.jpeg
 │   └── src/
 │       ├── components/           # Cards, modals, forms, calendar, ThemeToggle, settings/*
 │       ├── context/              # AuthContext, DataContext, ToastContext
@@ -260,7 +267,8 @@ Admin access is disabled (`503`) by default until both `ADMIN_USERNAME` and `ADM
 3. In Render, choose **New → Blueprint** and select this repo — Render reads [`render.yaml`](render.yaml).
 4. Set `DATABASE_URL`, `ALLOWED_ORIGINS`, `BREVO_API_KEY`, `SENDER_EMAIL`, `ADMIN_USERNAME`, and `ADMIN_PASSWORD` in Render's **Environment** tab (`JWT_SECRET` is auto-generated).
 5. In Brevo (**Security → Authorised IPs**), deactivate IP blocking for Render's dynamic outbound IPs.
-6. Deploy — Render runs `npm run build`, then `npm run db:migrate && npm start` automatically.
+6. Deploy — Render runs `npm install --include=dev && npm run build`, then `npm run db:migrate && npm start` automatically.
+   *(Note: `--include=dev` is required when `NODE_ENV=production` so TypeScript, Vite, and `tsx` are available for building and migrations.)*
 
 ---
 
@@ -272,6 +280,8 @@ Admin access is disabled (`503`) by default until both `ADMIN_USERNAME` and `ADM
 - Session-bound HMAC double-submit CSRF protection on all mutations.
 - Registration and reset OTPs stored solely as HMAC-SHA256 hashes (10-min expiry, 60s resend cooldown, 5-attempt cap, isolated by `purpose`).
 - Parameterized SQL queries, composite foreign keys for tenant isolation, Zod validation, Helmet CSP, `no-referrer` policy, explicit CORS allowlist, and rate limiting.
+- Profile details (Enrollment, Name, Department, Email) are locked server-side (`403 Forbidden`) after verification.
+- Future attendance dates are rejected server-side using `Asia/Kolkata` (IST) time.
 - CSV exports neutralize formula-injection prefixes (`=`, `+`, `-`, `@`, tab, CR).
 - Service worker never caches `/api/*` or cross-origin requests.
 
