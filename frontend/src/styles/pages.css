@@ -54,8 +54,14 @@
 :root[data-theme='dark'] .subject-card.limit { border-top-color: #c49b44; }
 :root[data-theme='dark'] .subject-card.no-data { border-top-color: #3f556e; }
 .subject-card:hover { border-color: var(--saffron); transform: translateY(-2px); box-shadow: 0 6px 20px rgb(20 43 73 / 8%); }
-.subject-card-link { display: flex; flex-direction: column; gap: 0.7rem; text-decoration: none; color: inherit; flex: 1; }
-.subject-card h3 { margin: 0; overflow-wrap: anywhere; }
+.subject-card-link { display: flex; flex-direction: column; gap: 0.7rem; text-decoration: none; color: inherit; flex: 1; min-width: 0; }
+.subject-card h3 {
+  margin: 0;
+  font-size: 1.05rem;
+  line-height: 1.32;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
 .subject-card .figure { font-size: 2.05rem; }
 .subject-quick-mark {
   display: flex;
@@ -67,10 +73,12 @@
   padding-top: 0.65rem;
   border-top: 1px solid var(--line);
 }
-.subject-quick-mark .mark { display: flex; flex-wrap: wrap; gap: 0.35rem; }
-.subject-quick-mark .mark-button { padding: 0.32rem 0.58rem; font-size: 0.78rem; min-height: 32px; }
+.subject-quick-mark .mark { display: flex; flex-wrap: wrap; gap: 0.35rem; width: 100%; }
+.subject-quick-mark .mark-button { flex: 1 1 auto; justify-content: center; padding: 0.36rem 0.55rem; font-size: 0.78rem; min-height: 36px; }
 .quick-mark-status { font-size: 0.78rem; text-transform: capitalize; }
-.subject-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.5rem; }
+.subject-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.65rem; }
+.subject-top > div { min-width: 0; flex: 1; }
+.subject-top .badge { flex-shrink: 0; }
 .bar { position: relative; height: 8px; border-radius: 9px; background: #f0ece3; overflow: visible; }
 .bar span { display: block; height: 100%; border-radius: 9px; background: var(--navy); transition: width 0.32s ease, background-color 0.22s ease; }
 .bar i { position: absolute; top: -3px; width: 2px; height: 14px; border-radius: 2px; background: var(--saffron); }
@@ -642,15 +650,46 @@ th { font-size: 0.8rem; color: var(--muted); font-weight: 500; }
 }
 
 @media (max-width: 760px) {
-  .summary { grid-template-columns: 1fr 1fr; }
+  .summary { grid-template-columns: 1fr 1fr; gap: 1rem; }
   .summary > div:nth-child(2) { border-left: 0; padding-left: 0; }
-  .tip { grid-column: 1 / -1; }
+  .tip { grid-column: 1 / -1; padding: 0.85rem 0.95rem; }
   .split, .settings { grid-template-columns: minmax(0, 1fr); }
+  .grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+  .dashboard aside { grid-template-columns: minmax(0, 1fr); }
+  .admin-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+  .admin-content [role='tablist'] {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 0.25rem;
+    -webkit-overflow-scrolling: touch;
+  }
+  .admin-content [role='tablist'] button { flex-shrink: 0; }
 }
 
-@media (max-width: 520px) {
+@media (max-width: 560px) {
+  .grid { grid-template-columns: minmax(0, 1fr); }
+  .subject-top { flex-wrap: wrap; gap: 0.45rem; }
+  .subject-top > div { flex: 1 1 100%; }
+  .subject-top .badge { align-self: flex-start; }
+  .subject-card .figure { font-size: 1.85rem; }
+  .subject-quick-mark .mark-button { min-height: 40px; font-size: 0.82rem; padding: 0.4rem 0.5rem; }
+  .figures { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.85rem; }
+  .subjects-toolbar { padding: 0.8rem; gap: 0.6rem; }
+  .search-box { flex: 1 1 100%; }
+  .toolbar-end { margin-left: 0; width: 100%; justify-content: space-between; }
+  .toolbar-end select { flex: 1; }
   .features { grid-template-columns: 1fr; }
-  .landing header .button { padding: 0.5rem 0.7rem; }
-  .hero { padding: 3rem 0; }
-  .list li { flex-wrap: wrap; }
+  .landing { padding: 0 0.9rem; }
+  .landing header { flex-wrap: wrap; gap: 0.65rem; padding: 0.9rem 0; }
+  .landing header .button { padding: 0.48rem 0.72rem; font-size: 0.86rem; }
+  .hero { padding: 2.5rem 0; }
+  .hero h1 { font-size: 2rem; }
+  .list li { flex-wrap: wrap; gap: 0.5rem; }
+  .mark { width: 100%; }
+  .mark .mark-button { flex: 1 1 auto; justify-content: center; min-height: 38px; }
+  .upcoming-banner { flex-wrap: wrap; }
+  .site-footer { flex-direction: column; text-align: center; gap: 0.65rem; }
+  .site-footer .actions { justify-content: center; }
+  .docs-page { padding: 1.25rem 0 2.5rem; }
+  .doc-cta { flex-direction: column; align-items: flex-start; }
 }
