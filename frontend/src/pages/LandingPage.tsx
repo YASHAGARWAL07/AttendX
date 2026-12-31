@@ -1,14 +1,13 @@
-import { BarChart2, Calculator, CalendarRange, Clock3 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import Logo from '../components/Logo';
 import ThemeToggle from '../components/ThemeToggle';
 import { useAuth } from '../context/AuthContext';
 
 const FEATURES = [
-  ['tone-green', Calculator, 'Know your margin', 'See how many classes you can safely miss in each subject, or how many you need to recover to 75%.'],
-  ['tone-peach', Clock3, 'One-tap marking', "Today's timetable is ready on your dashboard. Mark Present, Absent, or Cancelled in a tap."],
-  ['tone-blue', CalendarRange, 'Calendar & holidays', 'Look back at any day alongside holidays, semester dates, and CIA exam dates.'],
-  ['tone-amber', BarChart2, 'Clear reports', 'Track monthly trends and export CSV or printable PDF reports before exams.'],
+  ['tone-green', '/icons/feature-margin.png', 'Know your margin', 'See how many classes you can safely miss in each subject, or how many you need to recover to 75%.'],
+  ['tone-peach', '/icons/feature-marking.png', 'One-tap marking', "Today's timetable is ready on your dashboard. Mark Present, Absent, or Cancelled in a tap."],
+  ['tone-blue', '/icons/feature-calendar.png', 'Calendar & holidays', 'Look back at any day alongside holidays, semester dates, and CIA exam dates.'],
+  ['tone-amber', '/icons/feature-reports.png', 'Clear reports', 'Track monthly trends and export CSV or printable PDF reports before exams.'],
 ] as const;
 
 const EXAMPLE_SUBJECTS = [
@@ -75,11 +74,9 @@ export default function LandingPage() {
       </section>
 
       <section className="features" aria-label="Features">
-        {FEATURES.map(([tone, Icon, title, text]) => (
+        {FEATURES.map(([tone, iconSrc, title, text]) => (
           <article key={title} className={`card feature-card ${tone}`}>
-            <div className="feature-icon" aria-hidden="true">
-              <Icon size={20} />
-            </div>
+            <img src={iconSrc} alt="" className="feature-img" width="68" height="68" loading="lazy" />
             <h3>{title}</h3>
             <p className="muted">{text}</p>
           </article>
