@@ -231,12 +231,25 @@ export default function AboutPage() {
                 </svg>
                 LinkedIn
               </a>
-              <a href="mailto:Yashagarwal.connect@gmail.com" className="dev-link">
+              <a href="mailto:yashagarwal.connect@gmail.com" className="dev-link">
                 <Mail size={15} />
-                Yashagarwal.connect@gmail.com
+                yashagarwal.connect@gmail.com
               </a>
             </div>
           </div>
+        </section>
+        <section className="card doc-cta">
+          <div>
+            <span className="about-tag">Contact Us</span>
+            <h2>Have a question or need help?</h2>
+            <p className="muted">
+              For support, bug reports, profile corrections, or suggestions, reach out directly at{' '}
+              <a href="mailto:yashagarwal.connect@gmail.com">yashagarwal.connect@gmail.com</a>.
+            </p>
+          </div>
+          <a href="mailto:yashagarwal.connect@gmail.com" className="button primary">
+            <Mail size={16} /> Contact us
+          </a>
         </section>
       </main>
 
@@ -245,6 +258,7 @@ export default function AboutPage() {
         <div className="actions">
           <Link to={user ? '/dashboard' : '/'}>Home</Link>
           <Link to="/feedback">Feedback</Link>
+          <a href="mailto:yashagarwal.connect@gmail.com">Contact us</a>
         </div>
       </footer>
     </div>
