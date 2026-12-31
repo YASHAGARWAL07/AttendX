@@ -326,6 +326,11 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
           {isRegister ? 'Already have an account? ' : 'New to AttendX? '}
           <Link to={isRegister ? '/login' : '/register'}>{isRegister ? 'Log in' : 'Create one'}</Link>
         </p>
+        {!isRegister && (
+          <p className="muted switch" style={{ fontSize: '0.82rem', marginTop: '-0.25rem' }}>
+            <Link to="/admin">Admin login</Link>
+          </p>
+        )}
       </form>
     </div>
   );
