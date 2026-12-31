@@ -1,64 +1,105 @@
 # AttendX
 
 **Stay aware. Stay eligible.**  
-A student-focused attendance management and planning platform built for **Central University of Rajasthan (CURAJ)**.
+A full-stack, subject-wise attendance tracker and planner built for students of **Central University of Rajasthan (CURAJ)**.
 
-AttendX enforces one strict, non-negotiable academic rule across every page, calculation, API, and database constraint:
+AttendX is designed around one strict rule enforced everywhere — in the UI, calculations, REST API, and PostgreSQL schema:
 
 > **Every subject must independently maintain at least 75% attendance.**  
-> Overall semester attendance is displayed only as supplementary information and can never compensate for a subject below 75%.
+> Overall semester attendance is displayed only as supplementary information and never compensates for a subject below 75%.
+
+---
+
+## Table of Contents
+
+- [Features](#features)
+- [Attendance Calculation Rules](#attendance-calculation-rules)
+- [Tech Stack](#tech-stack)
+- [Project Structure](#project-structure)
+- [Database Schema & Migrations](#database-schema--migrations)
+- [API Overview](#api-overview)
+- [Local Setup](#local-setup)
+- [Environment Variables](#environment-variables)
+- [Commands](#commands)
+- [Admin Panel (`/admin`)](#admin-panel-admin)
+- [Deployment (Render + Neon)](#deployment-render--neon)
+- [Security](#security)
+- [Documentation & Links](#documentation--links)
 
 ---
 
 ## Features
 
-- **CURAJ Student Onboarding**
-  - Sign up with your CURAJ enrollment number (e.g. `2024BTCSE000`).
-  - Email is automatically derived as `<enrollment>@curaj.ac.in`.
-  - One-time 6-digit **email OTP verification** on signup (after that, log in with enrollment/email + password).
-  - Persistent **30-day HTTP-only session** so students don't have to re-enter their password on every visit.
-  - **OTP-based Forgot / Reset Password** flow (isolated from signup OTPs).
-  - Cascading **School → Department → Program → Semester** selection covering all **14 official CURAJ schools and 37 departments**.
-  - Strict uniqueness constraints prevent duplicate enrollment numbers or emails in the database.
+### For Students
+- **CURAJ Student Onboarding & Authentication**
+  - Sign up with your CURAJ enrollment number (e.g. `2024BTCSE000`). Your email is derived automatically as `<enrollment>@curaj.ac.in`.
+  - **One-time 6-digit email OTP verification** on registration to confirm university student identity.
+  - Subsequent logins use only your enrollment number (or email) and password, with a **persistent 30-day session**.
+  - **OTP-based Forgot / Reset Password** flow (isolated from registration OTPs).
+  - Cascading **School → Department → Program → Semester** dropdowns covering all **14 official CURAJ schools and 37 departments**.
+  - Strict database uniqueness prevents duplicate enrollment numbers or emails.
 - **Subject-Wise Attendance Tracking**
-  - Independent 75% eligibility tracking per subject (`Eligible`, `Eligible · Limit`, `Below 75%`, `No data`).
-  - One-click **Import CURAJ subjects** picker from verified curriculum data (skip duplicates, uncheck electives).
-  - Support for mid-semester starting counts (`priorAttended` / `priorConducted`).
+  - Independent 75% tracking per subject with clear statuses: `Eligible`, `Eligible · Limit`, `Below 75%`, and `No data`.
+  - **Prefilled & editable CURAJ subjects** — import a semester syllabus, rename/edit rows inline, remove electives, or add custom courses.
+  - Mid-semester starting counts (`priorAttended` / `priorConducted`).
+  - Live **search, filter chips** (`All`, `Eligible`, `At limit`, `Below 75%`), **sorting**, and **card / compact table** view toggle.
   - **Cancelled / Holiday** class marking — excluded from attended/conducted totals, streaks, and monthly trends.
-- **Dashboard & Planning**
-  - Subject-wise overview leading the page, with supplementary overall attendance.
-  - **Upcoming class reminder** banner with quick one-tap marking.
-  - **Bunk Calculator** to simulate missing or attending future classes per subject at the fixed 75% rule.
-  - **Timetable**, **Attendance Calendar**, and **Academic & Holidays Calendar** (with custom exam/holiday dates and one-click "Mark cancelled").
-  - **Analytics** with Recharts comparisons, monthly trends, and **CSV / Print-PDF report export**.
-  - **Notifications** page and bell popover for `Below 75%`, `At 75% limit`, and `Recovered` alerts.
-- **UX & Polish**
-  - **Light & Dark Mode** toggle right next to the profile menu (remembers preference).
-  - **About** and **Feedback** pages (feedback persists in PostgreSQL).
-  - **PWA support** (`manifest.webmanifest` + minimal service worker that never caches `/api/*`).
-  - Responsive desktop and mobile layout with the warm cream / deep navy / saffron palette.
+- **Daily Tracking & Planning**
+  - **Dashboard** leading with subject-wise eligibility, supplementary overall attendance, streak counter, upcoming class reminder banner, and quick manual-entry access.
+  - **Timetable** with weekly schedule, clash detection, one-tap **Present / Absent / Cancelled** marking, and **"Mark all present / Mark holiday"** bulk day actions.
+  - **Attendance Calendar** + **Academic & Holidays Calendar** (2026–2027 reference holidays, semester milestones, custom exam dates, and one-click holiday cancellation).
+  - **Bunk Calculator** — simulate missing or attending future classes per subject against the fixed 75% rule with an animated progress bar.
+  - **Analytics & Reports** — dark-mode-aware Recharts bar & monthly trend charts, subject performance table, **CSV export**, and **print-ready PDF** report.
+  - **Notifications** — dedicated `/notifications` page and top-bar popover for `Below 75%`, `Eligible · Limit`, and `Recovered` alerts.
+- **UX, Theme & PWA**
+  - **Light & Dark Mode** toggle next to the notification bell and profile avatar.
+  - Responsive layout with a **mobile bottom navigation bar** (`Home`, `Subjects`, `Schedule`, `Calc`, `Calendar`).
+  - **Skeleton loaders**, styled confirmation modals (no browser `confirm()` popups), password strength indicator, and subtle hover/entrance animations.
+  - **Installable PWA** (`manifest.webmanifest` + service worker that never caches `/api/*`).
+  - **About** (`/about`), detailed student-friendly **Documentation** (`/docs`), and **Feedback** (`/feedback`) pages.
+
+### For Administrators (`/admin`)
+- Separate cookie-authenticated admin dashboard (`ADMIN_USERNAME` + `ADMIN_PASSWORD`).
+- Platform KPIs (**Students**, **Verified**, **Below 75%**, **Subjects**, **Marks recorded**, **Feedback**) and department distribution bars.
+- **Students management**: search, filter (`All` / `Verified` / `Locked`), view each student's subjects & 75% status, edit profile/verification, unlock accounts, revoke active sessions, delete accounts, and export CSV.
+- **Feedback moderation** (view ratings/categories and delete entries).
+- **Persistent Audit Log** recording every admin login (success & failure), edit, unlock, session revocation, deletion, and export with timestamp and IP.
 
 ---
 
-## Attendance Calculation Rules (`shared/attendance.ts`)
+## Attendance Calculation Rules
 
-With **A** classes attended, **C** classes conducted (excluding cancelled classes), and fixed threshold **R = 75%**:
+Implemented once in [`shared/attendance.ts`](shared/attendance.ts) using exact integer arithmetic so both frontend and backend always agree and rounding never produces false eligibility.
 
-| Metric | Formula |
-| --- | --- |
-| Percentage | `A / C × 100` (floored to 1 decimal so `74.99%` never displays as `75%`) |
-| Eligibility | `100 × A ≥ 75 × C` (exact integer check; `75%` is eligible) |
-| Safe absences allowed | `max(0, floor((100A − 75C) / 75))` |
-| Classes needed to recover | `max(0, ceil((75C − 100A) / 25))` |
+With **A** = classes attended and **C** = classes conducted (cancelled classes excluded), fixed threshold **R = 75%**:
+
+| Metric | Formula | Notes |
+| --- | --- | --- |
+| Percentage | `(A / C) × 100` | Floored to 1 decimal (`74.99%` → `74.9%`, never `75%`) |
+| Eligibility | `100 × A ≥ 75 × C` | Exact integer check; `75%` counts as eligible |
+| Safe absences allowed | `max(0, floor((100A − 75C) / 75))` | Never negative |
+| Classes needed to recover | `max(0, ceil((75C − 100A) / 25))` | Consecutive classes needed to reach `75%` |
+
+Verified boundary cases:
+
+| Attended | Total | Percentage | Status |
+| ---: | ---: | ---: | --- |
+| 15 | 20 | 75% | Eligible · Limit (0 spares) |
+| 14 | 20 | 70% | Below 75% (attend next 4) |
+| 16 | 20 | 80% | Eligible (can miss 1) |
+| 0 | 0 | — | No data |
+| 30 | 40 | 75% | Eligible · Limit (0 spares) |
+| 29 | 40 | 72.5% | Below 75% (attend next 4) |
 
 ---
 
 ## Tech Stack
 
-- **Frontend:** React 19, Vite 8, TypeScript, React Router v7, Recharts, Lucide React, `@fontsource` (Playfair Display & Inter), custom CSS design tokens
-- **Backend:** Node.js (`>=22.12`), Express 5, TypeScript, Zod v4, `bcryptjs`, `jsonwebtoken`
-- **Database:** **Neon PostgreSQL** (`pg` pool with verified TLS)
-- **Email (optional):** Brevo API for registration & password-reset OTPs
+- **Frontend:** React 19, Vite 8, TypeScript, React Router v7, Recharts, Lucide React, `@fontsource/playfair-display`, `@fontsource/inter`, custom CSS design tokens
+- **Backend:** Node.js (`>=22.12`), Express 5, TypeScript, Zod v4, `bcryptjs`, `jsonwebtoken`, Helmet, CORS, `express-rate-limit`
+- **Database:** **Neon PostgreSQL** (`pg` connection pool with verified TLS and sequential SQL migrations)
+- **Email:** Brevo REST API v3 (for registration & password-reset OTPs)
+- **Deployment:** Render blueprint (`render.yaml`) — single Node service serving both `/api` and the built React SPA
 
 ---
 
@@ -68,59 +109,123 @@ With **A** classes attended, **C** classes conducted (excluding cancelled classe
 AttendX/
 ├── backend/
 │   ├── db/
-│   │   ├── migrations/       # Sequential SQL migrations (001 through 007)
-│   │   └── schema.sql        # Full reference schema
+│   │   ├── migrations/           # Sequential SQL migrations (001 through 008)
+│   │   └── schema.sql            # Full reference PostgreSQL schema
 │   ├── src/
-│   │   ├── config/           # Env validation (Zod), Neon pg.Pool, migration runner
-│   │   ├── controllers/      # Route handlers
-│   │   ├── middleware/       # Auth, CSRF, Helmet/CORS/rate limits, error handler
-│   │   ├── routes/           # REST API routes
-│   │   ├── services/         # Business logic & parameterized SQL queries
-│   │   ├── utils/            # Cookies, errors, params, Brevo OTP email sender
-│   │   └── validators/       # Zod schemas
-│   └── tests/api.test.ts     # End-to-end API tests (wipes TEST_DATABASE_URL)
+│   │   ├── config/               # Zod env validation, Neon pg.Pool, migration runner
+│   │   ├── controllers/          # HTTP handlers for each resource
+│   │   ├── middleware/           # Auth, admin auth, CSRF, Helmet/CORS/rate limits, errors
+│   │   ├── routes/               # Express routers (/auth, /subjects, /admin, ...)
+│   │   ├── services/             # Business logic & parameterized SQL queries
+│   │   ├── utils/                # Cookies, errors, params, Brevo OTP email sender
+│   │   ├── validators/           # Zod request schemas
+│   │   ├── app.ts                # Express app assembly & production SPA serving
+│   │   └── server.ts             # Startup DB check, listener & graceful shutdown
+│   └── tests/api.test.ts         # End-to-end API tests (wipes TEST_DATABASE_URL)
 ├── frontend/
-│   ├── public/               # Favicon, PWA manifest, service worker
+│   ├── public/                   # favicon.svg, manifest.webmanifest, sw.js, yash-photo.jpeg
 │   └── src/
-│       ├── components/       # UI components, modals, ThemeToggle, settings forms
-│       ├── context/          # Auth, Data, Toast contexts
-│       ├── data/             # CURAJ schools/departments, curriculum, holidays
-│       ├── layouts/          # AppLayout (sidebar + top bar)
-│       ├── pages/            # All application pages (Analytics lazy-loaded)
-│       ├── services/api.ts   # Fetch wrapper with CSRF & session expiry handling
-│       ├── styles/           # Light/dark tokens, layout, page & print styles
-│       └── utils/            # Date helpers, insights, CSV/PDF export
-├── shared/                   # Fixed-75% math & shared TypeScript types
-├── tests/                    # Unit tests for calculations & dashboard logic
-├── docs/                     # API.md & DESIGN.md
-└── render.yaml               # One-click Render deployment blueprint
+│       ├── components/           # Cards, modals, forms, calendar, ThemeToggle, settings/*
+│       ├── context/              # AuthContext, DataContext, ToastContext
+│       ├── data/                 # 14 CURAJ schools, 37 depts, programs, curriculum, holidays
+│       ├── hooks/                # useAction (busy/error/toast helper)
+│       ├── layouts/              # AppLayout (sidebar, top bar, mobile bottom nav)
+│       ├── pages/                # Dashboard, Subjects, Tracker, Calculator, Timetable,
+│       │                         # Calendar, Analytics (lazy), Notifications, Settings,
+│       │                         # About, Docs, Feedback, Admin, Auth, ResetPassword, Landing
+│       ├── services/api.ts       # Fetch wrapper with CSRF refresh & 401 expiry handling
+│       ├── styles/               # base.css (tokens + dark mode + print), layout.css, pages.css
+│       └── utils/                # Date helpers, insights, CSV/PDF report export
+├── shared/
+│   ├── attendance.ts             # Fixed 75% integer math & formatting
+│   └── types.ts                  # Shared API response TypeScript types
+├── tests/
+│   ├── attendance.test.ts        # Unit tests for fixed-75% calculations
+│   └── insights.test.ts          # Unit tests for streaks, trends, cancelled & upcoming classes
+├── docs/                         # API.md & DESIGN.md
+├── scripts/setup-env.js          # Creates backend/.env with random JWT_SECRET
+├── render.yaml                   # Render blueprint for one-click deployment
+└── package.json                  # npm workspaces root scripts
 ```
+
+---
+
+## Database Schema & Migrations
+
+Applied in order automatically via `npm run db:migrate`:
+
+| Migration | Description |
+| --- | --- |
+| `001_init.sql` | `users`, `semesters`, `subjects`, `attendance_records`, `timetable`, `notifications` with composite ownership foreign keys |
+| `002_fixed_75_threshold.sql` | Enforces `CHECK (threshold = 75)` on `semesters` and adds `'recovered'` notification type |
+| `003_curaj_auth.sql` | Adds unique `enrollment`, `department`, `failed_logins`, `locked_until`, and `password_reset_tokens` |
+| `004_cancelled_classes.sql` | Adds `'cancelled'` status to `attendance_records` |
+| `005_email_otp.sql` | Adds `email_verified` and `email_otps` (HMAC-hashed 6-digit OTPs) |
+| `006_reset_otp.sql` | Adds `purpose` (`'register' \| 'reset'`) to isolate signup and reset OTPs |
+| `007_feedback.sql` | Adds `feedback` table (supports signed-in and anonymous submissions) |
+| `008_admin_audit_logs.sql` | Adds `admin_audit_logs` table for `/admin` accountability |
+
+---
+
+## API Overview
+
+All paths are prefixed with `/api`. State-changing requests require the `X-CSRF-Token` header from `GET /api/auth/csrf`. See [`docs/API.md`](docs/API.md) for full details.
+
+- **Health:** `GET /health`
+- **Auth:** `GET /auth/csrf`, `POST /auth/send-otp`, `POST /auth/register`, `POST /auth/login`, `POST /auth/forgot-password`, `POST /auth/reset-password`, `POST /auth/logout`, `GET /auth/me`
+- **Profile:** `PATCH /profile`, `PUT /profile/password`
+- **Semesters:** `GET/POST /semesters`, `PATCH/DELETE /semesters/:id`, `POST /semesters/:id/activate`
+- **Subjects:** `GET/POST /subjects`, `GET/PATCH/DELETE /subjects/:id`
+- **Attendance:** `GET/POST /attendance`, `PATCH/DELETE /attendance/:id`
+- **Timetable:** `GET/POST /timetable`, `PATCH/DELETE /timetable/:id`
+- **Notifications:** `GET /notifications`, `PATCH /notifications/:id/read`, `POST /notifications/read-all`
+- **Feedback:** `POST /feedback`
+- **Admin:** `GET /admin/me`, `POST /admin/login`, `POST /admin/logout`, `GET /admin/overview`, `GET/PATCH/DELETE /admin/students/:id`, `POST /admin/students/:id/unlock`, `POST /admin/students/:id/revoke-sessions`, `DELETE /admin/feedback/:id`, `GET /admin/export/students`
 
 ---
 
 ## Local Setup
 
-1. **Install dependencies** (requires Node.js `>=22.12`):
+Requires **Node.js `>=22.12`** and a **Neon PostgreSQL** database.
+
+1. **Install dependencies:**
    ```bash
    npm install
    ```
-2. **Create `backend/.env`**:
+2. **Generate `backend/.env`:**
    ```bash
    npm run setup
    ```
-   Edit `backend/.env` and set your **dedicated Neon PostgreSQL** connection string:
-   ```env
-   DATABASE_URL=postgresql://USER:PASSWORD@HOST/DATABASE?sslmode=require
-   ```
-   *(Optionally add `BREVO_API_KEY` and `SENDER_EMAIL` for live OTP emails. In local dev without Brevo, OTPs are logged to the backend console.)*
-3. **Apply database migrations**:
+   Open `backend/.env` and set your **dedicated Neon PostgreSQL** connection string (`?sslmode=require`), and optionally `BREVO_API_KEY`, `SENDER_EMAIL`, `ADMIN_USERNAME`, and `ADMIN_PASSWORD`.
+   *(In local dev without `BREVO_API_KEY`, OTPs are printed to the backend terminal.)*
+3. **Run database migrations:**
    ```bash
    npm run db:migrate
    ```
-4. **Start development servers** (API on `:4000`, web app on `:5173`):
+4. **Start dev servers** (API on `http://localhost:4000`, web app on `http://localhost:5173`):
    ```bash
    npm run dev
    ```
+
+---
+
+## Environment Variables
+
+| Variable | Required | Description |
+| --- | --- | --- |
+| `DATABASE_URL` | Yes | Neon PostgreSQL pooled URL (`postgresql://...?sslmode=require`) |
+| `JWT_SECRET` | Yes | Random secret (32+ chars; auto-generated by `npm run setup` or Render) |
+| `NODE_ENV` | Yes | `development`, `production`, or `test` |
+| `PORT` | No | Server port (default `4000`) |
+| `ALLOWED_ORIGINS` | Yes (prod) | Comma-separated allowed HTTPS origins (no trailing slash) |
+| `COOKIE_SAMESITE` | No | `lax` (default) or `strict` |
+| `AUTH_RATE_LIMIT` | No | Auth requests per IP per 15 min (default `10`) |
+| `TRUST_PROXY` | Yes (prod) | Set to `1` behind Render / reverse proxy (`0` locally) |
+| `BREVO_API_KEY` | For live OTPs | Brevo REST API v3 key (`xkeysib-...`) |
+| `SENDER_EMAIL` | For live OTPs | Verified sender address in Brevo |
+| `ADMIN_USERNAME` | For `/admin` | Admin dashboard username |
+| `ADMIN_PASSWORD` | For `/admin` | Admin dashboard password (8+ chars) |
+| `TEST_DATABASE_URL` | Tests only | Separate PostgreSQL DB for `npm run test:api` (**erased every run**) |
 
 ---
 
@@ -129,36 +234,53 @@ AttendX/
 | Command | Description |
 | --- | --- |
 | `npm run dev` | Run backend and frontend concurrently with hot reload |
-| `npm run typecheck` | Type-check both workspaces |
-| `npm run test:unit` | Run unit tests for attendance math & insights |
-| `npm run test:api` | Run API integration tests (**erases `TEST_DATABASE_URL`**) |
-| `npm run build` | Build backend and frontend for production |
-| `npm start` | Start production server (serves API + built frontend) |
+| `npm run typecheck` | TypeScript check across both `backend` and `frontend` |
+| `npm run test:unit` | Run unit tests for calculations & dashboard insights |
+| `npm run test:api` | Run end-to-end API tests (**erases `TEST_DATABASE_URL`**) |
+| `npm run build` | Build backend (`tsc`) and frontend (`vite build`) |
+| `npm start` | Start production server (serves `/api` + built frontend) |
 | `npm run db:migrate` | Apply pending SQL migrations from `backend/db/migrations/` |
+
+---
+
+## Admin Panel (`/admin`)
+
+Admin access is disabled (`503`) by default until both `ADMIN_USERNAME` and `ADMIN_PASSWORD` are set. When enabled:
+- Uses a separate `HttpOnly`, `SameSite=Strict`, `Secure` (prod) cookie (`attendx_admin_session`, 8-hour expiry).
+- Protected by a stricter rate limit (5 attempts / 15 min per IP).
+- Logs every action (sign-ins, failed attempts, edits, unlocks, revocations, deletions, CSV exports) in `admin_audit_logs`.
+- Never exposes password hashes, OTP hashes, or reset tokens.
 
 ---
 
 ## Deployment (Render + Neon)
 
-Use the included [`render.yaml`](render.yaml) blueprint and configure these environment variables:
-
-- `DATABASE_URL` — AttendX's **own** Neon PostgreSQL pooled URL (`?sslmode=require`)
-- `JWT_SECRET` — auto-generated by Render (32+ chars, unique to AttendX)
-- `ALLOWED_ORIGINS` — your deployed HTTPS origin (e.g. `https://attendx-curaj.onrender.com`)
-- `NODE_ENV=production`, `TRUST_PROXY=1`
-- `BREVO_API_KEY`, `SENDER_EMAIL` *(optional, separate key from other projects)*
-
-The start command (`npm run db:migrate && npm start`) applies all pending migrations automatically before serving traffic.
+1. Push the repository to GitHub (confirm `backend/.env` is not committed).
+2. Create a **dedicated Neon PostgreSQL** project and copy the **pooled** connection string (`?sslmode=require`).
+3. In Render, choose **New → Blueprint** and select this repo — Render reads [`render.yaml`](render.yaml).
+4. Set `DATABASE_URL`, `ALLOWED_ORIGINS`, `BREVO_API_KEY`, `SENDER_EMAIL`, `ADMIN_USERNAME`, and `ADMIN_PASSWORD` in Render's **Environment** tab (`JWT_SECRET` is auto-generated).
+5. In Brevo (**Security → Authorised IPs**), deactivate IP blocking for Render's dynamic outbound IPs.
+6. Deploy — Render runs `npm run build`, then `npm run db:migrate && npm start` automatically.
 
 ---
 
 ## Security
 
 - Passwords hashed with `bcryptjs` (cost 12) + constant-time dummy compare.
-- Account lockout after 5 consecutive failed logins (atomic DB update, 30 min).
-- 30-day `HS256` JWT in `HttpOnly`, `SameSite=Lax`, `Secure` (prod) cookies with DB `token_version` revocation on logout/password change/reset.
+- Atomic account lockout after 5 consecutive failed logins (30 min).
+- 30-day `HS256` JWT in `HttpOnly`, `SameSite=Lax`, `Secure` (prod) cookies with immediate DB `token_version` revocation on logout, password change, or reset.
 - Session-bound HMAC double-submit CSRF protection on all mutations.
-- Registration & reset OTPs stored strictly as HMAC-SHA256 hashes with 10-min expiry, 60s cooldown, and 5-attempt cap.
+- Registration and reset OTPs stored solely as HMAC-SHA256 hashes (10-min expiry, 60s resend cooldown, 5-attempt cap, isolated by `purpose`).
 - Parameterized SQL queries, composite foreign keys for tenant isolation, Zod validation, Helmet CSP, `no-referrer` policy, explicit CORS allowlist, and rate limiting.
-- CSV exports neutralize formula-injection prefixes.
-- Keep all AttendX credentials and databases strictly separate from any other project.
+- CSV exports neutralize formula-injection prefixes (`=`, `+`, `-`, `@`, tab, CR).
+- Service worker never caches `/api/*` or cross-origin requests.
+
+---
+
+## Documentation & Links
+
+- **In-app walkthrough:** `/docs` (linked from `/about`)
+- **API reference:** [`docs/API.md`](docs/API.md)
+- **Design notes:** [`docs/DESIGN.md`](docs/DESIGN.md)
+
+Made with ❤️ for CURAJ students by [Yash Agarwal](https://yashagarwalportfolio-roan.vercel.app/).
