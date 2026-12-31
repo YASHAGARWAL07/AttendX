@@ -45,6 +45,10 @@ export const register = z
     message: 'Please select your school and department',
     path: ['department'],
   })
+  .refine((d) => !d.enrollment || Boolean(d.semesterName && d.semesterName.trim().length > 0), {
+    message: 'Please select your program and semester',
+    path: ['semesterName'],
+  })
   .refine((d) => !d.enrollment || Boolean(d.otp), {
     message: 'Please enter the 6-digit OTP sent to your CURAJ email',
     path: ['otp'],

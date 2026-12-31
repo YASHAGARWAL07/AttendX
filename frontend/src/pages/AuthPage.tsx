@@ -249,19 +249,20 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
               </Field>
               {programs.length > 0 && (
                 <div className="row">
-                  <Field label="Program (optional)">
-                    <select value={form.program} onChange={(e) => changeProgram(e.target.value)}>
+                  <Field label="Program">
+                    <select value={form.program} onChange={(e) => changeProgram(e.target.value)} required>
                       <option value="">Select program</option>
                       {programs.map((prog) => (
                         <option key={prog} value={prog}>{prog}</option>
                       ))}
                     </select>
                   </Field>
-                  <Field label="Semester (optional)">
+                  <Field label="Semester">
                     <select
                       value={form.semester}
                       onChange={(e) => setForm({ ...form, semester: e.target.value })}
                       disabled={!form.program}
+                      required
                     >
                       <option value="">
                         {form.program ? 'Select semester' : 'Select program first'}
