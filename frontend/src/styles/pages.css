@@ -31,8 +31,8 @@
   padding-top: 0.65rem;
   border-top: 1px solid var(--line);
 }
-.quick-mark-buttons { display: flex; align-items: center; gap: 0.35rem; }
-.quick-mark-buttons .mark-button { padding: 0.32rem 0.6rem; font-size: 0.8rem; min-height: 32px; }
+.subject-quick-mark .mark { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.subject-quick-mark .mark-button { padding: 0.32rem 0.58rem; font-size: 0.78rem; min-height: 32px; }
 .quick-mark-status { font-size: 0.78rem; text-transform: capitalize; }
 .subject-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.5rem; }
 .bar { position: relative; height: 8px; border-radius: 9px; background: #f0ece3; overflow: visible; }

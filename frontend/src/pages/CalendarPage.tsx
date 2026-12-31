@@ -1,55 +1,21 @@
-import { Ban, Check, X } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import AcademicEventsCard from '../components/AcademicEventsCard';
 import DaySchedule from '../components/DaySchedule';
+import MarkButtons from '../components/MarkButtons';
 import MonthCalendar from '../components/MonthCalendar';
 import PageHeader from '../components/PageHeader';
 import RecordList from '../components/RecordList';
 import { useData } from '../context/DataContext';
-import { useToast } from '../context/ToastContext';
-import { useAction } from '../hooks/useAction';
-import { api } from '../services/api';
-import type { Mark } from '../types';
 import { formatDate, today } from '../utils/date';
 
 export default function CalendarPage() {
-  const { subjects, records, semester, reload } = useData();
-  const { busy, run } = useAction();
-  const notify = useToast();
+  const { subjects, records, semester } = useData();
   const [params, setParams] = useSearchParams();
   const requested = params.get('date') ?? '';
   const date = /^\d{4}-\d{2}-\d{2}$/.test(requested) && !Number.isNaN(Date.parse(requested)) ? requested : today();
   const isFuture = date > today();
   const { startDate, endDate } = semester;
   const inSemester = !(startDate && date < startDate) && !(endDate && date > endDate);
-  const canMark = !isFuture && inSemester;
-
-  function quickMark(subjectId: number, name: string, status: Mark) {
-    if (isFuture) {
-      notify("You can't mark attendance in advance for future dates.", 'error');
-      return;
-    }
-    if (!inSemester) {
-      notify('This date is outside your current semester dates.', 'error');
-      return;
-    }
-    const usedSlots = new Set(
-      records.filter((r) => r.subjectId === subjectId && r.date === date).map((r) => r.slot),
-    );
-    let nextSlot = 1;
-    while (usedSlots.has(nextSlot) && nextSlot <= 12) nextSlot += 1;
-    if (nextSlot > 12) {
-      notify('Maximum 12 classes per day reached for this subject.', 'error');
-      return;
-    }
-
-    run(async () => {
-      await api.post('/attendance', { subjectId, date, slot: nextSlot, status });
-      await reload();
-    }, status === 'cancelled'
-      ? `${name}: marked cancelled on ${formatDate(date, { day: 'numeric', month: 'short' })}`
-      : `${name}: marked ${status} on ${formatDate(date, { day: 'numeric', month: 'short' })}`);
-  }
 
   return (
     <>
@@ -61,7 +27,7 @@ export default function CalendarPage() {
         <section className="card big-calendar">
           <MonthCalendar records={records} selected={date} onSelect={(d) => setParams({ date: d }, { replace: true })} />
           <p className="muted" style={{ marginTop: '0.75rem', fontSize: '0.88rem' }}>
-            Tip: Tap any past or current date to mark subjects directly. Future dates cannot be marked in advance.
+            Tip: Tap any past or current date to mark or update subjects directly. Future dates cannot be marked in advance.
           </p>
         </section>
         <section className="card">
@@ -82,46 +48,24 @@ export default function CalendarPage() {
                   <h3>Quick mark any subject</h3>
                   <ul className="list">
                     {subjects.map((subject) => {
-                      const count = records.filter((r) => r.subjectId === subject.id && r.date === date).length;
+                      const dayRecords = records.filter((r) => r.subjectId === subject.id && r.date === date);
+                      const firstRecord = dayRecords.find((r) => r.slot === 1) ?? dayRecords[0];
+                      const slot = firstRecord?.slot ?? 1;
                       return (
                         <li key={subject.id}>
                           <div>
                             <strong>{subject.name}</strong>
-                            {count > 0 && (
-                              <small className="muted">
-                                {count} marked on this day
-                              </small>
+                            {dayRecords.length > 1 && (
+                              <small className="muted">{dayRecords.length} classes recorded</small>
                             )}
                           </div>
-                          <div className="quick-mark-buttons" role="group" aria-label={`Mark ${subject.name} on ${date}`}>
-                            <button
-                              type="button"
-                              className="mark-button present"
-                              disabled={busy || !canMark || count >= 12}
-                              onClick={() => quickMark(subject.id, subject.name, 'present')}
-                              title="Mark Present"
-                            >
-                              <Check size={14} /> Present
-                            </button>
-                            <button
-                              type="button"
-                              className="mark-button absent"
-                              disabled={busy || !canMark || count >= 12}
-                              onClick={() => quickMark(subject.id, subject.name, 'absent')}
-                              title="Mark Absent"
-                            >
-                              <X size={14} /> Absent
-                            </button>
-                            <button
-                              type="button"
-                              className="mark-button cancelled"
-                              disabled={busy || !canMark || count >= 12}
-                              onClick={() => quickMark(subject.id, subject.name, 'cancelled')}
-                              title="Mark Cancelled / Holiday"
-                            >
-                              <Ban size={14} />
-                            </button>
-                          </div>
+                          <MarkButtons
+                            subjectId={subject.id}
+                            date={date}
+                            slot={slot}
+                            record={firstRecord}
+                            label={subject.name}
+                          />
                         </li>
                       );
                     })}

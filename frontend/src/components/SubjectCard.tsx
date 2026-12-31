@@ -1,13 +1,10 @@
-import { Ban, Check, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { formatPercentage, REQUIRED_THRESHOLD } from '../../../shared/attendance';
 import { useData } from '../context/DataContext';
-import { useToast } from '../context/ToastContext';
-import { useAction } from '../hooks/useAction';
-import { api } from '../services/api';
-import type { Mark, Subject } from '../types';
+import type { Subject } from '../types';
 import { today } from '../utils/date';
 import { classWord } from '../utils/insights';
+import MarkButtons from './MarkButtons';
 import StatusBadge from './StatusBadge';
 
 function advice({ stats }: Subject) {
@@ -19,31 +16,14 @@ function advice({ stats }: Subject) {
 }
 
 export default function SubjectCard({ subject }: { subject: Subject }) {
-  const { records, semester, reload } = useData();
-  const { busy, run } = useAction();
-  const notify = useToast();
+  const { records, semester } = useData();
   const { stats } = subject;
   const date = today();
   const { startDate, endDate } = semester;
   const canMarkToday = !(startDate && date < startDate) && !(endDate && date > endDate);
-
   const todayRecords = records.filter((r) => r.subjectId === subject.id && r.date === date);
-  const usedSlots = new Set(todayRecords.map((r) => r.slot));
-  let nextSlot = 1;
-  while (usedSlots.has(nextSlot) && nextSlot <= 12) nextSlot += 1;
-
-  function quickMark(status: Mark) {
-    if (nextSlot > 12) {
-      notify('Maximum 12 classes per day reached for this subject.', 'error');
-      return;
-    }
-    run(async () => {
-      await api.post('/attendance', { subjectId: subject.id, date, slot: nextSlot, status });
-      await reload();
-    }, status === 'cancelled'
-      ? `${subject.name}: marked cancelled today`
-      : `${subject.name}: marked ${status} today`);
-  }
+  const firstRecord = todayRecords.find((r) => r.slot === 1) ?? todayRecords[0];
+  const slot = firstRecord?.slot ?? 1;
 
   return (
     <article className={`card subject-card ${stats.status}`}>
@@ -69,42 +49,16 @@ export default function SubjectCard({ subject }: { subject: Subject }) {
         </p>
       </Link>
       {canMarkToday && (
-        <div className="subject-quick-mark" role="group" aria-label={`Quick mark ${subject.name} for today`}>
-          <div className="quick-mark-buttons">
-            <button
-              type="button"
-              className="mark-button present"
-              disabled={busy || nextSlot > 12}
-              onClick={() => quickMark('present')}
-              title="Mark Present for today"
-            >
-              <Check size={14} /> Present
-            </button>
-            <button
-              type="button"
-              className="mark-button absent"
-              disabled={busy || nextSlot > 12}
-              onClick={() => quickMark('absent')}
-              title="Mark Absent for today"
-            >
-              <X size={14} /> Absent
-            </button>
-            <button
-              type="button"
-              className="mark-button cancelled"
-              disabled={busy || nextSlot > 12}
-              onClick={() => quickMark('cancelled')}
-              title="Mark Cancelled / Holiday for today"
-            >
-              <Ban size={14} />
-            </button>
-          </div>
-          {todayRecords.length > 0 && (
-            <small className="muted quick-mark-status">
-              {todayRecords.length === 1
-                ? `Today: ${todayRecords[0].status}`
-                : `${todayRecords.length} today`}
-            </small>
+        <div className="subject-quick-mark">
+          <MarkButtons
+            subjectId={subject.id}
+            date={date}
+            slot={slot}
+            record={firstRecord}
+            label={subject.name}
+          />
+          {todayRecords.length > 1 && (
+            <small className="muted quick-mark-status">{todayRecords.length} today</small>
           )}
         </div>
       )}
