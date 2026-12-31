@@ -141,6 +141,9 @@ export default function DashboardPage() {
           </div>
           <div className="card">
             <MonthCalendar records={records} onSelect={(date) => navigate(`/calendar?date=${date}`)} />
+            <p className="muted" style={{ marginTop: '0.6rem', fontSize: '0.82rem', textAlign: 'center' }}>
+              Tap any date to mark or update attendance
+            </p>
           </div>
         </aside>
       </div>
