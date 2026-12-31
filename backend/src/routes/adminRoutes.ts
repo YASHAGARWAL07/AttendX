@@ -65,8 +65,6 @@ const csvCell = (value: string | number | boolean | null | undefined) => {
 };
 
 export const adminRoutes = Router()
-  .use('/catalog', adminCatalogRoutes)
-  .use(adminSuiteRoutes)
   .get('/me', (req, res) => {
     res.json({ configured: isAdminConfigured(), admin: hasAdminSession(req) });
   })
@@ -88,6 +86,8 @@ export const adminRoutes = Router()
     res.clearCookie(ADMIN_COOKIE, adminCookieOptions);
     res.status(204).end();
   })
+  .use('/catalog', adminCatalogRoutes)
+  .use(adminSuiteRoutes)
   .get('/overview', requireAdmin, async (_req, res) => {
     const [totals] = await query<{
       totalUsers: number;
