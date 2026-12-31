@@ -6,6 +6,7 @@ import {
   Download,
   Eye,
   History,
+  KeyRound,
   LogOut,
   MessageSquare,
   Plus,
@@ -19,7 +20,10 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { formatPercentage } from '../../../shared/attendance';
+import AdminAnnouncementsTab from '../components/admin/AdminAnnouncementsTab';
 import AdminCatalogTab from '../components/admin/AdminCatalogTab';
+import AdminHolidaysTab from '../components/admin/AdminHolidaysTab';
+import AdminInsightsPanel from '../components/admin/AdminInsightsPanel';
 import ConfirmModal from '../components/ConfirmModal';
 import { Field, PasswordInput } from '../components/Field';
 import Logo from '../components/Logo';
@@ -43,6 +47,7 @@ interface AdminStudent {
   failedLogins: number;
   createdAt: string;
   subjectCount: number;
+  below75?: boolean;
 }
 
 interface AdminStudentDetail {
@@ -103,6 +108,7 @@ interface AdminOverview {
     category: string;
     rating: number | null;
     message: string;
+    status: 'open' | 'reviewed' | 'resolved';
     createdAt: string;
     userName: string | null;
     userEnrollment: string | null;
@@ -110,7 +116,10 @@ interface AdminOverview {
   auditLogs: AdminAuditLog[];
 }
 
-type Tab = 'overview' | 'students' | 'catalog' | 'feedback' | 'audit';
+type Tab = 'overview' | 'students' | 'catalog' | 'announcements' | 'holidays' | 'feedback' | 'audit';
+
+const STUDENTS_PER_PAGE = 20;
+const AUDIT_PER_PAGE = 25;
 
 export default function AdminPage() {
   const { busy, error, run } = useAction();
@@ -120,7 +129,12 @@ export default function AdminPage() {
   const [data, setData] = useState<AdminOverview | null>(null);
   const [tab, setTab] = useState<Tab>('overview');
   const [search, setSearch] = useState('');
-  const [studentFilter, setStudentFilter] = useState<'all' | 'verified' | 'locked'>('all');
+  const [studentFilter, setStudentFilter] = useState<'all' | 'verified' | 'locked' | 'below75'>('all');
+  const [studentDeptFilter, setStudentDeptFilter] = useState('');
+  const [studentPage, setStudentPage] = useState(1);
+  const [auditPage, setAuditPage] = useState(1);
+  const [fbCategory, setFbCategory] = useState('all');
+  const [fbStatus, setFbStatus] = useState('all');
   const [creds, setCreds] = useState({ username: '', password: '' });
   const [pendingDeleteFeedback, setPendingDeleteFeedback] = useState<number>();
   const [pendingDeleteStudent, setPendingDeleteStudent] = useState<AdminStudent>();
@@ -276,6 +290,20 @@ export default function AdminPage() {
     }, 'Student signed out from all devices');
   }
 
+  function sendStudentReset(id: number) {
+    run(async () => {
+      await api.post(`/admin/students/${id}/send-reset`);
+      await loadOverview();
+    }, 'Password-reset OTP email sent');
+  }
+
+  function updateFeedbackStatus(id: number, status: 'open' | 'reviewed' | 'resolved') {
+    run(async () => {
+      await api.patch(`/admin/feedback/${id}`, { status });
+      await loadOverview();
+    }, `Feedback marked ${status}`);
+  }
+
   async function confirmDeleteStudent() {
     if (!pendingDeleteStudent) return;
     const ok = await run(async () => {
@@ -295,25 +323,32 @@ export default function AdminPage() {
     if (ok) setPendingDeleteFeedback(undefined);
   }
 
-  function exportStudentsCsv() {
+  async function downloadCsv(url: string, filename: string, message: string) {
     run(async () => {
-      const response = await fetch('/api/admin/export/students', { credentials: 'same-origin' });
+      const response = await fetch(url, { credentials: 'same-origin' });
       if (!response.ok) {
         const err = await response.json().catch(() => null);
-        throw new Error(err?.error ?? 'Failed to export students CSV');
+        throw new Error(err?.error ?? `Failed to export ${filename}`);
       }
       const blob = await response.blob();
-      const url = URL.createObjectURL(blob);
+      const objUrl = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      a.href = url;
-      a.download = 'attendx-students.csv';
+      a.href = objUrl;
+      a.download = filename;
       document.body.appendChild(a);
       a.click();
       a.remove();
-      URL.revokeObjectURL(url);
+      URL.revokeObjectURL(objUrl);
       await loadOverview();
-    }, 'Students CSV exported');
+    }, message);
   }
+
+  const exportStudentsCsv = () => downloadCsv('/api/admin/export/students', 'attendx-students.csv', 'Students CSV exported');
+  const exportBelow75Csv = () => {
+    const qs = studentDeptFilter ? `?department=${encodeURIComponent(studentDeptFilter)}` : '';
+    downloadCsv(`/api/admin/export/below-75${qs}`, 'attendx-below-75.csv', 'Below-75% report exported');
+  };
+  const exportAuditCsv = () => downloadCsv('/api/admin/export/audit', 'attendx-audit-log.csv', 'Audit log CSV exported');
 
   const filteredStudents = useMemo(() => {
     if (!data) return [];
@@ -321,6 +356,8 @@ export default function AdminPage() {
     return data.students.filter((s) => {
       if (studentFilter === 'verified' && !s.emailVerified) return false;
       if (studentFilter === 'locked' && !s.isLocked) return false;
+      if (studentFilter === 'below75' && !s.below75) return false;
+      if (studentDeptFilter && s.department !== studentDeptFilter) return false;
       if (!q) return true;
       return (
         s.name.toLowerCase().includes(q) ||
@@ -329,7 +366,22 @@ export default function AdminPage() {
         s.department.toLowerCase().includes(q)
       );
     });
-  }, [data, search, studentFilter]);
+  }, [data, search, studentFilter, studentDeptFilter]);
+
+  const studentTotalPages = Math.max(1, Math.ceil(filteredStudents.length / STUDENTS_PER_PAGE));
+  const pagedStudents = filteredStudents.slice((studentPage - 1) * STUDENTS_PER_PAGE, studentPage * STUDENTS_PER_PAGE);
+
+  const filteredFeedback = useMemo(() => {
+    if (!data) return [];
+    return data.feedback.filter((f) => {
+      if (fbCategory !== 'all' && f.category !== fbCategory) return false;
+      if (fbStatus !== 'all' && f.status !== fbStatus) return false;
+      return true;
+    });
+  }, [data, fbCategory, fbStatus]);
+
+  const auditTotalPages = Math.max(1, Math.ceil((data?.auditLogs.length ?? 0) / AUDIT_PER_PAGE));
+  const pagedAuditLogs = (data?.auditLogs ?? []).slice((auditPage - 1) * AUDIT_PER_PAGE, auditPage * AUDIT_PER_PAGE);
 
   if (checking) return <Loader />;
 
@@ -442,6 +494,8 @@ export default function AdminPage() {
             ['overview', 'Overview'],
             ['students', `Students (${stats?.totalUsers ?? 0})`],
             ['catalog', 'Schools & Programs'],
+            ['announcements', 'Announcements'],
+            ['holidays', 'Holidays'],
             ['feedback', `Feedback (${stats?.totalFeedback ?? 0})`],
             ['audit', 'Audit Log'],
           ] as const).map(([key, label]) => (
@@ -462,48 +516,65 @@ export default function AdminPage() {
         {!data ? (
           <Loader />
         ) : tab === 'overview' ? (
-          <section className="card">
-            <h2>Students by department</h2>
-            {!data.departments.length ? (
-              <p className="muted">No students registered yet.</p>
-            ) : (
-              <div className="dept-bars">
-                {data.departments.map((d) => (
-                  <div key={d.department} className="dept-bar-row">
-                    <span>{d.department}</span>
-                    <div className="bar">
-                      <span style={{ width: `${(d.count / maxDeptCount) * 100}%` }} />
+          <div style={{ display: 'grid', gap: '1.25rem' }}>
+            <AdminInsightsPanel />
+            <section className="card">
+              <h2>Students by department</h2>
+              {!data.departments.length ? (
+                <p className="muted">No students registered yet.</p>
+              ) : (
+                <div className="dept-bars">
+                  {data.departments.map((d) => (
+                    <div key={d.department} className="dept-bar-row">
+                      <span>{d.department}</span>
+                      <div className="bar">
+                        <span style={{ width: `${(d.count / maxDeptCount) * 100}%` }} />
+                      </div>
+                      <strong>{d.count}</strong>
                     </div>
-                    <strong>{d.count}</strong>
-                  </div>
-                ))}
-              </div>
-            )}
-          </section>
+                  ))}
+                </div>
+              )}
+            </section>
+          </div>
         ) : tab === 'students' ? (
           <section className="card">
-            <div className="section-head">
-              <h2>Registered students</h2>
-              <div className="actions">
+            <div className="section-head" style={{ flexWrap: 'wrap', gap: '0.75rem' }}>
+              <h2>Registered students ({filteredStudents.length})</h2>
+              <div className="actions" style={{ flexWrap: 'wrap' }}>
                 <button type="button" className="button" onClick={exportStudentsCsv}>
-                  <Download size={15} /> Export CSV
+                  <Download size={15} /> All CSV
                 </button>
-                {(['all', 'verified', 'locked'] as const).map((key) => (
+                <button type="button" className="button" onClick={exportBelow75Csv}>
+                  <Download size={15} /> Below-75% CSV
+                </button>
+                {(['all', 'verified', 'below75', 'locked'] as const).map((key) => (
                   <button
                     key={key}
                     type="button"
                     className={`button chip ${studentFilter === key ? 'primary' : ''}`}
-                    onClick={() => setStudentFilter(key)}
+                    onClick={() => { setStudentFilter(key); setStudentPage(1); }}
                   >
-                    {key === 'all' ? 'All' : key === 'verified' ? 'Verified' : 'Locked'}
+                    {key === 'all' ? 'All' : key === 'verified' ? 'Verified' : key === 'below75' ? 'Below 75%' : 'Locked'}
                   </button>
                 ))}
+                <select
+                  value={studentDeptFilter}
+                  onChange={(e) => { setStudentDeptFilter(e.target.value); setStudentPage(1); }}
+                  aria-label="Filter by department"
+                  style={{ width: 'auto', minHeight: 38 }}
+                >
+                  <option value="">All departments</option>
+                  {data.departments.map((d) => (
+                    <option key={d.department} value={d.department}>{d.department}</option>
+                  ))}
+                </select>
                 <div className="search-box" style={{ maxWidth: 260 }}>
                   <Search size={16} className="muted" />
                   <input
                     type="search"
                     value={search}
-                    onChange={(e) => setSearch(e.target.value)}
+                    onChange={(e) => { setSearch(e.target.value); setStudentPage(1); }}
                     placeholder="Search name, enrollment, dept…"
                     aria-label="Search students"
                   />
@@ -523,7 +594,7 @@ export default function AdminPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredStudents.map((s) => (
+                  {pagedStudents.map((s) => (
                     <tr key={s.id}>
                       <td>
                         <strong>{s.name}</strong>
@@ -561,20 +632,50 @@ export default function AdminPage() {
                 </tbody>
               </table>
             </div>
+            {studentTotalPages > 1 && (
+              <div className="actions" style={{ justifyContent: 'space-between', marginTop: '0.85rem' }}>
+                <small className="muted">Page {studentPage} of {studentTotalPages}</small>
+                <div className="actions">
+                  <button type="button" className="button chip" disabled={studentPage <= 1} onClick={() => setStudentPage((p) => p - 1)}>Prev</button>
+                  <button type="button" className="button chip" disabled={studentPage >= studentTotalPages} onClick={() => setStudentPage((p) => p + 1)}>Next</button>
+                </div>
+              </div>
+            )}
           </section>
         ) : tab === 'catalog' ? (
           <AdminCatalogTab />
+        ) : tab === 'announcements' ? (
+          <AdminAnnouncementsTab />
+        ) : tab === 'holidays' ? (
+          <AdminHolidaysTab />
         ) : tab === 'feedback' ? (
           <section className="card">
-            <h2>Student feedback</h2>
-            {!data.feedback.length ? (
-              <p className="muted">No feedback submitted yet.</p>
+            <div className="section-head" style={{ flexWrap: 'wrap', gap: '0.75rem' }}>
+              <h2>Student feedback ({filteredFeedback.length})</h2>
+              <div className="actions">
+                <select value={fbCategory} onChange={(e) => setFbCategory(e.target.value)} aria-label="Filter by category" style={{ width: 'auto', minHeight: 38 }}>
+                  <option value="all">All categories</option>
+                  <option value="general">General</option>
+                  <option value="bug">Bug</option>
+                  <option value="feature">Feature</option>
+                  <option value="curriculum">Curriculum</option>
+                </select>
+                <select value={fbStatus} onChange={(e) => setFbStatus(e.target.value)} aria-label="Filter by status" style={{ width: 'auto', minHeight: 38 }}>
+                  <option value="all">All statuses</option>
+                  <option value="open">Open</option>
+                  <option value="reviewed">Reviewed</option>
+                  <option value="resolved">Resolved</option>
+                </select>
+              </div>
+            </div>
+            {!filteredFeedback.length ? (
+              <p className="muted">No matching feedback found.</p>
             ) : (
               <ul className="list">
-                {data.feedback.map((f) => (
+                {filteredFeedback.map((f) => (
                   <li key={f.id}>
                     <div>
-                      <div className="actions" style={{ marginBottom: '0.25rem' }}>
+                      <div className="actions" style={{ marginBottom: '0.25rem', flexWrap: 'wrap' }}>
                         <span className="badge">{f.category}</span>
                         {f.rating && (
                           <small className="muted">
@@ -590,15 +691,28 @@ export default function AdminPage() {
                       </div>
                       <p style={{ margin: 0 }}>{f.message}</p>
                     </div>
-                    <button
-                      type="button"
-                      className="icon-button"
-                      disabled={busy}
-                      onClick={() => setPendingDeleteFeedback(f.id)}
-                      aria-label="Delete feedback"
-                    >
-                      <Trash2 size={15} />
-                    </button>
+                    <div className="actions">
+                      <select
+                        value={f.status}
+                        disabled={busy}
+                        onChange={(e) => updateFeedbackStatus(f.id, e.target.value as 'open' | 'reviewed' | 'resolved')}
+                        aria-label="Feedback status"
+                        style={{ width: 'auto', minHeight: 34, padding: '0.2rem 0.5rem', fontSize: '0.82rem' }}
+                      >
+                        <option value="open">Open</option>
+                        <option value="reviewed">Reviewed</option>
+                        <option value="resolved">Resolved</option>
+                      </select>
+                      <button
+                        type="button"
+                        className="icon-button"
+                        disabled={busy}
+                        onClick={() => setPendingDeleteFeedback(f.id)}
+                        aria-label="Delete feedback"
+                      >
+                        <Trash2 size={15} />
+                      </button>
+                    </div>
                   </li>
                 ))}
               </ul>
@@ -606,35 +720,53 @@ export default function AdminPage() {
           </section>
         ) : (
           <section className="card">
-            <h2>Admin audit log</h2>
-            <p className="muted">Every sign-in, student modification, export, and deletion is recorded.</p>
+            <div className="section-head" style={{ flexWrap: 'wrap', gap: '0.75rem' }}>
+              <div>
+                <h2>Admin audit log ({data.auditLogs.length})</h2>
+                <p className="muted" style={{ margin: 0 }}>Every sign-in, student modification, export, and deletion is recorded.</p>
+              </div>
+              <button type="button" className="button" onClick={exportAuditCsv}>
+                <Download size={15} /> Export Audit CSV
+              </button>
+            </div>
             {!data.auditLogs.length ? (
               <p className="muted">No admin actions logged yet.</p>
             ) : (
-              <div className="table-scroll">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Time</th>
-                      <th>Action</th>
-                      <th>Target</th>
-                      <th>Details</th>
-                      <th>IP</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {data.auditLogs.map((log) => (
-                      <tr key={log.id}>
-                        <td><small>{new Date(log.createdAt).toLocaleString('en-IN')}</small></td>
-                        <td><span className="badge">{log.action}</span></td>
-                        <td>{log.targetType ? `${log.targetType}${log.targetId ? ` #${log.targetId}` : ''}` : '—'}</td>
-                        <td><small className="muted">{log.details || '—'}</small></td>
-                        <td><small className="muted">{log.ipAddress || '—'}</small></td>
+              <>
+                <div className="table-scroll">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Time</th>
+                        <th>Action</th>
+                        <th>Target</th>
+                        <th>Details</th>
+                        <th>IP</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                    </thead>
+                    <tbody>
+                      {pagedAuditLogs.map((log) => (
+                        <tr key={log.id}>
+                          <td><small>{new Date(log.createdAt).toLocaleString('en-IN')}</small></td>
+                          <td><span className="badge">{log.action}</span></td>
+                          <td>{log.targetType ? `${log.targetType}${log.targetId ? ` #${log.targetId}` : ''}` : '—'}</td>
+                          <td><small className="muted">{log.details || '—'}</small></td>
+                          <td><small className="muted">{log.ipAddress || '—'}</small></td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                {auditTotalPages > 1 && (
+                  <div className="actions" style={{ justifyContent: 'space-between', marginTop: '0.85rem' }}>
+                    <small className="muted">Page {auditPage} of {auditTotalPages}</small>
+                    <div className="actions">
+                      <button type="button" className="button chip" disabled={auditPage <= 1} onClick={() => setAuditPage((p) => p - 1)}>Prev</button>
+                      <button type="button" className="button chip" disabled={auditPage >= auditTotalPages} onClick={() => setAuditPage((p) => p + 1)}>Next</button>
+                    </div>
+                  </div>
+                )}
+              </>
             )}
           </section>
         )}
@@ -700,6 +832,9 @@ export default function AdminPage() {
               )}
               <button type="button" className="button" disabled={busy} onClick={() => revokeStudentSessions(selectedStudent.student.id)}>
                 Sign out devices
+              </button>
+              <button type="button" className="button" disabled={busy} onClick={() => sendStudentReset(selectedStudent.student.id)}>
+                <KeyRound size={14} /> Send reset OTP
               </button>
               <button
                 type="button"

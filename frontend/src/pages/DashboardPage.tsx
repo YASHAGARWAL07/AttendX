@@ -2,6 +2,7 @@ import { CalendarCheck2, Clock3, GraduationCap, Info, Plus } from 'lucide-react'
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { formatPercentage } from '../../../shared/attendance';
+import AnnouncementBanner from '../components/AnnouncementBanner';
 import DaySchedule from '../components/DaySchedule';
 import ImportSubjectsModal, { readOnboardingPrefs } from '../components/ImportSubjectsModal';
 import MonthCalendar from '../components/MonthCalendar';
@@ -62,6 +63,8 @@ export default function DashboardPage() {
           <p className="muted" aria-live="off">{formatNow(now)}</p>
         </div>
       </header>
+
+      <AnnouncementBanner />
 
       {upcoming && (
         <section className="card upcoming-banner" aria-label="Upcoming class reminder">

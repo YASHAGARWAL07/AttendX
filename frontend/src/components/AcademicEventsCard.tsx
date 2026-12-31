@@ -1,5 +1,5 @@
 import { CalendarDays, Plus, Trash2 } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { REFERENCE_HOLIDAYS, type CalendarEvent, type EventCategory } from '../data/academicCalendar';
 import { useData } from '../context/DataContext';
 import { useAction } from '../hooks/useAction';
@@ -33,15 +33,28 @@ export default function AcademicEventsCard({ onSelectDate }: { onSelectDate: (da
   const [filter, setFilter] = useState<'all' | EventCategory>('all');
   const [showPast, setShowPast] = useState(false);
   const [customEvents, setCustomEvents] = useState<CalendarEvent[]>(loadCustomEvents);
+  const [serverHolidays, setServerHolidays] = useState<CalendarEvent[]>([]);
   const [adding, setAdding] = useState(false);
   const [draft, setDraft] = useState<CalendarEvent>({ date: today(), title: '', category: 'exam' });
+
+  useEffect(() => {
+    api
+      .get<{ holidays: CalendarEvent[] }>('/info/holidays')
+      .then((res) => {
+        if (res.holidays.length > 0) setServerHolidays(res.holidays);
+      })
+      .catch(() => {
+        // fallback to built-in REFERENCE_HOLIDAYS
+      });
+  }, []);
 
   const semesterEvents: CalendarEvent[] = [
     ...(semester.startDate ? [{ date: semester.startDate, title: `${semester.name} begins`, category: 'academic' as const }] : []),
     ...(semester.endDate ? [{ date: semester.endDate, title: `${semester.name} ends`, category: 'academic' as const }] : []),
   ];
 
-  const allEvents = [...semesterEvents, ...customEvents, ...REFERENCE_HOLIDAYS]
+  const holidaySource = serverHolidays.length > 0 ? serverHolidays : REFERENCE_HOLIDAYS;
+  const allEvents = [...semesterEvents, ...customEvents, ...holidaySource]
     .filter((e) => filter === 'all' || e.category === filter)
     .filter((e) => showPast || e.date >= today())
     .sort((a, b) => a.date.localeCompare(b.date));

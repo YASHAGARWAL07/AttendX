@@ -16,6 +16,7 @@ import { adminLoginLimiter } from '../middleware/security.js';
 import { HttpError, notFound } from '../utils/errors.js';
 import { idParam } from '../utils/params.js';
 import { adminCatalogRoutes } from './adminCatalogRoutes.js';
+import { adminSuiteRoutes } from './adminSuiteRoutes.js';
 
 const adminLoginSchema = z.object({
   username: z.string().trim().min(1).max(60),
@@ -65,6 +66,7 @@ const csvCell = (value: string | number | boolean | null | undefined) => {
 
 export const adminRoutes = Router()
   .use('/catalog', adminCatalogRoutes)
+  .use(adminSuiteRoutes)
   .get('/me', (req, res) => {
     res.json({ configured: isAdminConfigured(), admin: hasAdminSession(req) });
   })
@@ -137,12 +139,23 @@ export const adminRoutes = Router()
         (u.locked_until IS NOT NULL AND u.locked_until > now()) AS "isLocked",
         u.failed_logins AS "failedLogins",
         u.created_at AS "createdAt",
-        COUNT(DISTINCT s.id)::int AS "subjectCount"
+        COUNT(DISTINCT s.id)::int AS "subjectCount",
+        EXISTS (
+          SELECT 1
+          FROM subjects s2
+          JOIN semesters m2 ON m2.id = s2.semester_id AND m2.is_active
+          LEFT JOIN attendance_records a2 ON a2.subject_id = s2.id
+          WHERE s2.user_id = u.id
+          GROUP BY s2.id
+          HAVING (s2.prior_conducted + COUNT(a2.id) FILTER (WHERE a2.status IN ('present', 'absent'))) > 0
+             AND 100 * (s2.prior_attended + COUNT(a2.id) FILTER (WHERE a2.status = 'present'))
+                 < 75 * (s2.prior_conducted + COUNT(a2.id) FILTER (WHERE a2.status IN ('present', 'absent')))
+        ) AS "below75"
       FROM users u
       LEFT JOIN subjects s ON s.user_id = u.id
       GROUP BY u.id
       ORDER BY u.created_at DESC
-      LIMIT 200
+      LIMIT 1000
     `);
 
     const feedback = await query(`
@@ -151,13 +164,14 @@ export const adminRoutes = Router()
         f.category,
         f.rating,
         f.message,
+        f.status,
         f.created_at AS "createdAt",
         u.name AS "userName",
         u.enrollment AS "userEnrollment"
       FROM feedback f
       LEFT JOIN users u ON u.id = f.user_id
       ORDER BY f.created_at DESC
-      LIMIT 200
+      LIMIT 500
     `);
 
     const auditLogs = await query(`
