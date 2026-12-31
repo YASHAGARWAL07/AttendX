@@ -11,6 +11,16 @@ import { api } from '../services/api';
 
 const ONBOARDING_PREFS_KEY = 'attendx_onboarding_prefs';
 
+interface CatalogSchool {
+  id: number;
+  name: string;
+  departments: {
+    id: number;
+    name: string;
+    programs: { id: number; name: string; semesters: number }[];
+  }[];
+}
+
 export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const isRegister = mode === 'register';
   const { login, register } = useAuth();
@@ -30,6 +40,19 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const [mismatch, setMismatch] = useState(false);
   const [otpSent, setOtpSent] = useState(false);
   const [cooldown, setCooldown] = useState(0);
+  const [liveCatalog, setLiveCatalog] = useState<CatalogSchool[]>([]);
+
+  useEffect(() => {
+    if (!isRegister) return;
+    api
+      .get<{ schools: CatalogSchool[] }>('/catalog')
+      .then((res) => {
+        if (res.schools.length > 0) setLiveCatalog(res.schools);
+      })
+      .catch(() => {
+        // Fall back to built-in static CURAJ lists if catalog endpoint is empty/unavailable.
+      });
+  }, [isRegister]);
 
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -46,10 +69,29 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
     required,
   });
 
-  const selectedSchool = CURAJ_SCHOOLS.find((s) => s.school === form.school);
+  const schoolList = liveCatalog.length > 0
+    ? liveCatalog.map((s) => ({
+        school: s.name,
+        departments: s.departments.map((d) => d.name),
+      }))
+    : CURAJ_SCHOOLS;
+
+  const selectedSchool = schoolList.find((s) => s.school === form.school);
   const departments = selectedSchool?.departments ?? [];
-  const programs = form.department ? getDepartmentPrograms(form.department).map((p) => p.name) : [];
-  const semesters = form.department && form.program ? getProgramSemesterList(form.department, form.program) : [];
+  const liveDept = liveCatalog
+    .flatMap((s) => s.departments)
+    .find((d) => d.name === form.department);
+  const programs = liveDept && liveDept.programs.length > 0
+    ? liveDept.programs.map((p) => p.name)
+    : form.department
+      ? getDepartmentPrograms(form.department).map((p) => p.name)
+      : [];
+  const liveProgram = liveDept?.programs.find((p) => p.name === form.program);
+  const semesters = liveProgram
+    ? Array.from({ length: liveProgram.semesters }, (_, i) => i + 1)
+    : form.department && form.program
+      ? getProgramSemesterList(form.department, form.program)
+      : [];
   const normalizedEnrollment = form.enrollment.trim().toUpperCase().replace(/\s+/g, '');
   const derivedEmail = normalizedEnrollment ? `${normalizedEnrollment.toLowerCase()}@curaj.ac.in` : '';
 
@@ -185,7 +227,7 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
               <Field label="School">
                 <select value={form.school} onChange={(e) => changeSchool(e.target.value)} required>
                   <option value="">Select your school</option>
-                  {CURAJ_SCHOOLS.map((s) => (
+                  {schoolList.map((s) => (
                     <option key={s.school} value={s.school}>{s.school}</option>
                   ))}
                 </select>

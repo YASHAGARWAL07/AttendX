@@ -8,6 +8,7 @@ import {
   History,
   LogOut,
   MessageSquare,
+  Plus,
   RefreshCw,
   Search,
   ShieldCheck,
@@ -18,6 +19,7 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { formatPercentage } from '../../../shared/attendance';
+import AdminCatalogTab from '../components/admin/AdminCatalogTab';
 import ConfirmModal from '../components/ConfirmModal';
 import { Field, PasswordInput } from '../components/Field';
 import Logo from '../components/Logo';
@@ -45,10 +47,21 @@ interface AdminStudent {
 
 interface AdminStudentDetail {
   student: AdminStudent & { updatedAt: string };
-  subjects: {
+  semesters: {
     id: number;
     name: string;
+    startDate: string | null;
+    endDate: string | null;
+    isActive: boolean;
+  }[];
+  subjects: {
+    id: number;
+    semesterId: number;
+    name: string;
     code: string;
+    teacher: string;
+    priorAttended: number;
+    priorConducted: number;
     semesterName: string;
     isActiveSemester: boolean;
     attended: number;
@@ -97,7 +110,7 @@ interface AdminOverview {
   auditLogs: AdminAuditLog[];
 }
 
-type Tab = 'overview' | 'students' | 'feedback' | 'audit';
+type Tab = 'overview' | 'students' | 'catalog' | 'feedback' | 'audit';
 
 export default function AdminPage() {
   const { busy, error, run } = useAction();
@@ -112,7 +125,15 @@ export default function AdminPage() {
   const [pendingDeleteFeedback, setPendingDeleteFeedback] = useState<number>();
   const [pendingDeleteStudent, setPendingDeleteStudent] = useState<AdminStudent>();
   const [selectedStudent, setSelectedStudent] = useState<AdminStudentDetail | null>(null);
-  const [editForm, setEditForm] = useState({ name: '', department: '', emailVerified: false });
+  const [editForm, setEditForm] = useState({
+    name: '',
+    enrollment: '',
+    email: '',
+    department: '',
+    emailVerified: false,
+  });
+  const [newSemName, setNewSemName] = useState('');
+  const [newSubj, setNewSubj] = useState({ semesterId: 0, name: '', code: '', teacher: '' });
 
   const loadOverview = useCallback(async () => {
     const overview = await api.get<AdminOverview>('/admin/overview');
@@ -156,10 +177,75 @@ export default function AdminPage() {
       setSelectedStudent(detail);
       setEditForm({
         name: detail.student.name,
+        enrollment: detail.student.enrollment ?? '',
+        email: detail.student.email,
         department: detail.student.department,
         emailVerified: detail.student.emailVerified,
       });
+      setNewSemName('');
+      setNewSubj({ semesterId: detail.semesters[0]?.id ?? 0, name: '', code: '', teacher: '' });
     });
+  }
+
+  function refreshStudent(id: number) {
+    return api.get<AdminStudentDetail>(`/admin/students/${id}`).then((detail) => {
+      setSelectedStudent(detail);
+      setNewSubj((prev) => ({
+        ...prev,
+        semesterId: detail.semesters.some((s) => s.id === prev.semesterId)
+          ? prev.semesterId
+          : (detail.semesters[0]?.id ?? 0),
+      }));
+    });
+  }
+
+  function addStudentSemester(event: FormEvent) {
+    event.preventDefault();
+    if (!selectedStudent || !newSemName.trim()) return;
+    const id = selectedStudent.student.id;
+    run(async () => {
+      await api.post(`/admin/students/${id}/semesters`, { name: newSemName.trim() });
+      setNewSemName('');
+      await refreshStudent(id);
+      await loadOverview();
+    }, 'Semester added');
+  }
+
+  function removeStudentSemester(semesterId: number) {
+    if (!selectedStudent) return;
+    const id = selectedStudent.student.id;
+    run(async () => {
+      await api.delete(`/admin/semesters/${semesterId}`);
+      await refreshStudent(id);
+      await loadOverview();
+    }, 'Semester deleted');
+  }
+
+  function addStudentSubject(event: FormEvent) {
+    event.preventDefault();
+    if (!selectedStudent || !newSubj.semesterId || !newSubj.name.trim()) return;
+    const id = selectedStudent.student.id;
+    run(async () => {
+      await api.post(`/admin/students/${id}/subjects`, {
+        semesterId: newSubj.semesterId,
+        name: newSubj.name.trim(),
+        code: newSubj.code.trim(),
+        teacher: newSubj.teacher.trim(),
+      });
+      setNewSubj((prev) => ({ ...prev, name: '', code: '', teacher: '' }));
+      await refreshStudent(id);
+      await loadOverview();
+    }, 'Subject added');
+  }
+
+  function removeStudentSubject(subjectId: number) {
+    if (!selectedStudent) return;
+    const id = selectedStudent.student.id;
+    run(async () => {
+      await api.delete(`/admin/subjects/${subjectId}`);
+      await refreshStudent(id);
+      await loadOverview();
+    }, 'Subject deleted');
   }
 
   function saveStudent(event: FormEvent) {
@@ -355,6 +441,7 @@ export default function AdminPage() {
           {([
             ['overview', 'Overview'],
             ['students', `Students (${stats?.totalUsers ?? 0})`],
+            ['catalog', 'Schools & Programs'],
             ['feedback', `Feedback (${stats?.totalFeedback ?? 0})`],
             ['audit', 'Audit Log'],
           ] as const).map(([key, label]) => (
@@ -475,6 +562,8 @@ export default function AdminPage() {
               </table>
             </div>
           </section>
+        ) : tab === 'catalog' ? (
+          <AdminCatalogTab />
         ) : tab === 'feedback' ? (
           <section className="card">
             <h2>Student feedback</h2>
@@ -554,9 +643,24 @@ export default function AdminPage() {
       {selectedStudent && (
         <Modal title={`Manage ${selectedStudent.student.name}`} onClose={() => setSelectedStudent(null)}>
           <form className="form" onSubmit={saveStudent}>
-            <Field label="Enrollment / Email">
-              <input value={`${selectedStudent.student.enrollment ?? '—'} · ${selectedStudent.student.email}`} disabled readOnly />
-            </Field>
+            <div className="row">
+              <Field label="Enrollment number">
+                <input
+                  value={editForm.enrollment}
+                  maxLength={30}
+                  onChange={(e) => setEditForm({ ...editForm, enrollment: e.target.value })}
+                />
+              </Field>
+              <Field label="Email">
+                <input
+                  type="email"
+                  value={editForm.email}
+                  maxLength={254}
+                  onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
+                  required
+                />
+              </Field>
+            </div>
             <Field label="Name">
               <input
                 value={editForm.name}
@@ -608,13 +712,49 @@ export default function AdminPage() {
             </div>
           </form>
 
-          {selectedStudent.subjects.length > 0 && (
-            <div style={{ marginTop: '1.25rem' }}>
-              <h3>Subjects ({selectedStudent.subjects.length})</h3>
+          <div style={{ marginTop: '1.25rem' }}>
+            <h3>Semesters ({selectedStudent.semesters.length})</h3>
+            <ul className="list">
+              {selectedStudent.semesters.map((sem) => (
+                <li key={sem.id}>
+                  <span>
+                    <strong>{sem.name}</strong>{' '}
+                    {sem.isActive && <span className="badge safe">Active</span>}
+                  </span>
+                  {selectedStudent.semesters.length > 1 && (
+                    <button
+                      type="button"
+                      className="icon-button danger"
+                      disabled={busy}
+                      aria-label={`Delete ${sem.name}`}
+                      onClick={() => removeStudentSemester(sem.id)}
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+            <form className="inline-form" onSubmit={addStudentSemester} style={{ marginTop: '0.5rem' }}>
+              <input
+                value={newSemName}
+                maxLength={60}
+                onChange={(e) => setNewSemName(e.target.value)}
+                placeholder="New semester name"
+                aria-label="New semester name"
+                required
+              />
+              <button type="submit" className="button" disabled={busy}><Plus size={14} /> Add</button>
+            </form>
+          </div>
+
+          <div style={{ marginTop: '1.25rem' }}>
+            <h3>Subjects ({selectedStudent.subjects.length})</h3>
+            {selectedStudent.subjects.length > 0 && (
               <div className="table-scroll">
                 <table>
                   <thead>
-                    <tr><th>Subject</th><th>Attended</th><th>%</th><th>Status</th></tr>
+                    <tr><th>Subject</th><th>Attended</th><th>%</th><th>Status</th><th></th></tr>
                   </thead>
                   <tbody>
                     {selectedStudent.subjects.map((subj) => (
@@ -626,13 +766,69 @@ export default function AdminPage() {
                         <td>{subj.attended}/{subj.conducted}</td>
                         <td>{formatPercentage(subj.stats.percentage)}</td>
                         <td><StatusBadge status={subj.stats.status} /></td>
+                        <td>
+                          <button
+                            type="button"
+                            className="icon-button danger"
+                            disabled={busy}
+                            aria-label={`Delete ${subj.name}`}
+                            onClick={() => removeStudentSubject(subj.id)}
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        </td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
-            </div>
-          )}
+            )}
+            <form className="form" onSubmit={addStudentSubject} style={{ marginTop: '0.75rem' }}>
+              <div className="row">
+                <Field label="Semester">
+                  <select
+                    value={newSubj.semesterId}
+                    onChange={(e) => setNewSubj({ ...newSubj, semesterId: Number(e.target.value) })}
+                    required
+                  >
+                    {selectedStudent.semesters.map((s) => (
+                      <option key={s.id} value={s.id}>{s.name}</option>
+                    ))}
+                  </select>
+                </Field>
+                <Field label="Subject name">
+                  <input
+                    value={newSubj.name}
+                    maxLength={80}
+                    onChange={(e) => setNewSubj({ ...newSubj, name: e.target.value })}
+                    placeholder="e.g. Operating Systems"
+                    required
+                  />
+                </Field>
+              </div>
+              <div className="row">
+                <Field label="Code (optional)">
+                  <input
+                    value={newSubj.code}
+                    maxLength={20}
+                    onChange={(e) => setNewSubj({ ...newSubj, code: e.target.value })}
+                    placeholder="e.g. CSE301"
+                  />
+                </Field>
+                <Field label="Teacher (optional)">
+                  <input
+                    value={newSubj.teacher}
+                    maxLength={60}
+                    onChange={(e) => setNewSubj({ ...newSubj, teacher: e.target.value })}
+                    placeholder="Faculty name"
+                  />
+                </Field>
+              </div>
+              <button type="submit" className="button" disabled={busy || !newSubj.semesterId}>
+                <Plus size={14} /> Add subject
+              </button>
+            </form>
+          </div>
         </Modal>
       )}
 

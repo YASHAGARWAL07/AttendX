@@ -5,6 +5,7 @@ import { notFound } from '../utils/errors.js';
 import { adminRoutes } from './adminRoutes.js';
 import { attendanceRoutes } from './attendanceRoutes.js';
 import { authRoutes, profileRoutes } from './authRoutes.js';
+import { catalogRoutes } from './catalogRoutes.js';
 import { feedbackRoutes } from './feedbackRoutes.js';
 import { notificationRoutes } from './notificationRoutes.js';
 import { semesterRoutes } from './semesterRoutes.js';
@@ -19,6 +20,7 @@ api.get('/health', async (_req, res) => {
 });
 
 api.use('/auth', authRoutes);
+api.use('/catalog', catalogRoutes);
 api.use('/admin', adminRoutes);
 api.use('/feedback', feedbackRoutes);
 api.use('/profile', requireAuth, profileRoutes);
