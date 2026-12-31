@@ -1,6 +1,5 @@
 import { useState, type FormEvent } from 'react';
 import { REQUIRED_THRESHOLD } from '../../../../shared/attendance';
-import { useAuth } from '../../context/AuthContext';
 import { useData } from '../../context/DataContext';
 import { useAction } from '../../hooks/useAction';
 import { api } from '../../services/api';
@@ -10,10 +9,9 @@ import ConfirmModal from '../ConfirmModal';
 import { Field } from '../Field';
 
 function SemesterForm({ semester }: { semester: Semester }) {
-  const { user } = useAuth();
   const { reload } = useData();
   const { busy, error, run } = useAction();
-  const initial = resolveSemesterLabel(semester.name, user?.enrollment);
+  const initial = resolveSemesterLabel(semester.name);
   const [form, setForm] = useState({
     name: initial.name,
     startDate: semester.startDate ?? '',

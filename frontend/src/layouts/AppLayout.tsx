@@ -44,7 +44,7 @@ const MOBILE_LINKS = [
 function TopBar({ onMenu }: { onMenu: () => void }) {
   const { user } = useAuth();
   const { semester } = useData();
-  const { name: semesterLabel } = resolveSemesterLabel(semester.name, user?.enrollment);
+  const { name: semesterLabel } = resolveSemesterLabel(semester.name);
   return (
     <div className="topbar">
       <button className="icon-button menu-button" onClick={onMenu} aria-label="Open menu">
