@@ -59,6 +59,34 @@ export function project(attended: number, conducted: number, { attend = 0, miss 
   return { attended: attended + attend, conducted: conducted + attend + miss };
 }
 
+export interface RemainingPlan {
+  remaining: number;
+  finalTotal: number;
+  mustAttend: number;
+  canMiss: number;
+  achievable: boolean;
+  bestPercentage: number | null;
+}
+
+/**
+ * Given `remaining` more classes to be held in a subject, calculates how many
+ * of them you must attend and how many you can safely miss to finish at >= 75%.
+ */
+export function planRemaining(attended: number, conducted: number, remaining: number): RemainingPlan {
+  assertCounts(attended, conducted);
+  assertCounts(remaining, remaining);
+  const finalTotal = conducted + remaining;
+  if (finalTotal === 0) {
+    return { remaining: 0, finalTotal: 0, mustAttend: 0, canMiss: 0, achievable: true, bestPercentage: null };
+  }
+  const minFinalAttended = Math.floor((REQUIRED_THRESHOLD * finalTotal + 99) / 100);
+  const mustAttend = Math.max(0, minFinalAttended - attended);
+  const achievable = mustAttend <= remaining;
+  const canMiss = achievable ? remaining - mustAttend : 0;
+  const bestPercentage = ((attended + remaining) / finalTotal) * 100;
+  return { remaining, finalTotal, mustAttend, canMiss, achievable, bestPercentage };
+}
+
 /** Rounds down, so 74.99% is never shown as 75%. */
 export function formatPercentage(value: number | null): string {
   if (value === null) return '—';

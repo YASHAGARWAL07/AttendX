@@ -27,6 +27,7 @@ const clearLocalPrefs = () => {
   try {
     localStorage.removeItem('attendx_onboarding_prefs');
     localStorage.removeItem('attendx_academic_events');
+    localStorage.removeItem('attendx_remaining_estimates');
   } catch {
     // ignore storage errors
   }

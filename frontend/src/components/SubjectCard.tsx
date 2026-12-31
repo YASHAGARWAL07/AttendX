@@ -1,9 +1,10 @@
 import { Link } from 'react-router-dom';
-import { formatPercentage, REQUIRED_THRESHOLD } from '../../../shared/attendance';
+import { formatPercentage, planRemaining, REQUIRED_THRESHOLD } from '../../../shared/attendance';
 import { useData } from '../context/DataContext';
 import type { Subject } from '../types';
 import { today } from '../utils/date';
 import { classWord } from '../utils/insights';
+import { getRemainingEstimate } from '../utils/remainingPlan';
 import MarkButtons from './MarkButtons';
 import StatusBadge from './StatusBadge';
 
@@ -24,6 +25,8 @@ export default function SubjectCard({ subject }: { subject: Subject }) {
   const todayRecords = records.filter((r) => r.subjectId === subject.id && r.date === date);
   const firstRecord = todayRecords.find((r) => r.slot === 1) ?? todayRecords[0];
   const slot = firstRecord?.slot ?? 1;
+  const estimate = getRemainingEstimate(subject.id);
+  const plan = estimate ? planRemaining(subject.attended, subject.conducted, estimate) : null;
 
   return (
     <article className={`card subject-card ${stats.status}`}>
@@ -47,6 +50,13 @@ export default function SubjectCard({ subject }: { subject: Subject }) {
           {advice(subject)}
           <small className="muted">Min {REQUIRED_THRESHOLD}%</small>
         </p>
+        {plan && (
+          <small className="muted" style={{ marginTop: '-0.35rem' }}>
+            {plan.achievable
+              ? `With ${plan.remaining} left: can miss ${plan.canMiss} (attend ${plan.mustAttend})`
+              : `With ${plan.remaining} left: max ${formatPercentage(plan.bestPercentage)} (below 75%)`}
+          </small>
+        )}
       </Link>
       {canMarkToday && (
         <div className="subject-quick-mark">

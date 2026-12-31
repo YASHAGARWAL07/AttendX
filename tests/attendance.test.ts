@@ -6,6 +6,7 @@ import {
   formatPercentage,
   getStats,
   percentage,
+  planRemaining,
   project,
   REQUIRED_THRESHOLD,
 } from '../shared/attendance.js';
@@ -76,5 +77,21 @@ describe('attendance calculations (fixed 75% rule)', () => {
     assert.equal(formatPercentage(74.99), '74.9%');
     assert.equal(formatPercentage(75), '75%');
     assert.equal(formatPercentage(null), '—');
+  });
+
+  it('plans how many classes can be missed when remaining classes are known', () => {
+    assert.deepEqual(
+      planRemaining(10, 12, 20),
+      { remaining: 20, finalTotal: 32, mustAttend: 14, canMiss: 6, achievable: true, bestPercentage: (30 / 32) * 100 },
+    );
+    assert.deepEqual(
+      planRemaining(0, 0, 40),
+      { remaining: 40, finalTotal: 40, mustAttend: 30, canMiss: 10, achievable: true, bestPercentage: 100 },
+    );
+    const impossible = planRemaining(5, 20, 10);
+    assert.equal(impossible.achievable, false);
+    assert.equal(impossible.canMiss, 0);
+    assert.equal(impossible.mustAttend, 18);
+    assert.equal(impossible.bestPercentage, 50);
   });
 });
