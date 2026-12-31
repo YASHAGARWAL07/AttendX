@@ -19,6 +19,7 @@ import { useAuth } from '../context/AuthContext';
 const TOC = [
   ['#problem', 'Problem'],
   ['#flow', 'App Flow'],
+  ['#features', 'Features'],
   ['#rules', '75% Rules'],
   ['#stack', 'Tech Stack'],
   ['#database', 'Database'],
@@ -117,6 +118,60 @@ export default function ProjectDocsPage() {
           </ol>
         </section>
 
+        <section id="features" className="card doc-section doc-tone-blue doc-reveal" style={{ animationDelay: '120ms' }}>
+          <div className="doc-sec-head">
+            <span className="doc-badge"><BookOpen size={16} /> 03</span>
+            <h2>How Each Feature Is Implemented</h2>
+          </div>
+          <div className="doc-grid">
+            <div className="doc-mini">
+              <h3>Website View Counter</h3>
+              <ul className="doc-list">
+                <li><strong>How it works:</strong> Counts lifetime visits and daily views (in IST) without storing any personal data or tracking cookies.</li>
+                <li><strong>Implementation:</strong> A tiny <code>site_views</code> table stores one row per date (<code>view_date</code>, <code>views</code>). On app load, <code>App.tsx</code> fires a public <code>POST /api/info/view</code> once per tab session (using <code>sessionStorage</code>) so switching pages doesn&apos;t inflate numbers. Anyone visiting the home page — logged in or not — is counted; <code>/admin</code> visits are skipped.</li>
+                <li><strong>Dashboard display:</strong> Shown in <code>/admin</code> with lifetime total, today&apos;s count, last 7 days, and a 14/30-day area chart.</li>
+              </ul>
+            </div>
+            <div className="doc-mini">
+              <h3>Account Lock &amp; Unlock</h3>
+              <ul className="doc-list">
+                <li><strong>How it works:</strong> Stops password-guessing attacks by locking an account for <strong>30 minutes</strong> after <strong>5 consecutive wrong passwords</strong>.</li>
+                <li><strong>Implementation:</strong> <code>users</code> tracks <code>failed_logins</code> and <code>locked_until</code> atomically inside SQL <code>UPDATE</code> queries in <code>authService.ts</code>. Locked logins immediately return HTTP <code>423</code>.</li>
+                <li><strong>How to unlock:</strong> Automatically after 30 minutes, instantly via <strong>Forgot password?</strong> (OTP reset clears the lock), or immediately by the admin from <code>/admin → Students → Unlock</code>.</li>
+              </ul>
+            </div>
+            <div className="doc-mini">
+              <h3>One-Tap Marking, Confirm &amp; Undo</h3>
+              <ul className="doc-list">
+                <li><strong>How it works:</strong> Dashboard subject cards, today&apos;s timetable, and the Attendance Calendar all share the same <code>MarkButtons</code> component.</li>
+                <li><strong>Safeguards:</strong> Clicking a different status on an already-marked class updates that same slot (never duplicates it) and asks for confirmation first via <code>ConfirmModal</code>. Future dates are blocked in both the UI and backend using <code>Asia/Kolkata</code> (IST) time.</li>
+                <li><strong>Undo toast:</strong> Every mark, status change, and delete shows a toast with an <strong>Undo</strong> button (6.5s window) that reverts the change immediately.</li>
+              </ul>
+            </div>
+            <div className="doc-mini">
+              <h3>Remaining Classes Planner &amp; Calculator</h3>
+              <ul className="doc-list">
+                <li><strong>Bunk Calculator:</strong> Simulates skipping or attending future classes in plain student language without modifying real attendance.</li>
+                <li><strong>Plan Remaining Classes:</strong> Uses <code>planRemaining()</code> in <code>shared/attendance.ts</code> with exact integer math to compute the max classes you can miss and minimum you must attend if <code>R</code> classes are left. Saved per subject in <code>localStorage</code> and cleared on logout.</li>
+              </ul>
+            </div>
+            <div className="doc-mini">
+              <h3>Broadcast Announcements &amp; Holidays</h3>
+              <ul className="doc-list">
+                <li><strong>Announcements:</strong> Stored in PostgreSQL (<code>announcements</code>) with style (<code>info</code>, <code>warning</code>, <code>success</code>), optional expiry date, and live/hidden toggle. Rendered on every student&apos;s dashboard with per-banner dismiss remembered locally.</li>
+                <li><strong>Holidays:</strong> Stored in <code>university_holidays</code> and managed from <code>/admin → Holidays</code>. Every student&apos;s calendar pulls live from <code>GET /api/info/holidays</code> automatically.</li>
+              </ul>
+            </div>
+            <div className="doc-mini">
+              <h3>Dynamic Catalog &amp; Admin Panel</h3>
+              <ul className="doc-list">
+                <li><strong>CURAJ Catalog:</strong> 14 schools, 37 departments, and 63 programs live in PostgreSQL (<code>curaj_schools</code>, <code>curaj_departments</code>, <code>curaj_programs</code>) and sync live to signup dropdowns. Every signup field (including Program &amp; Semester) is mandatory and saved straight to the database.</li>
+                <li><strong>Admin Panel (<code>/admin</code>):</strong> Separate cookie-authenticated console with KPIs, 14/30-day activity &amp; views charts, System Health card, full student/semester/subject management, send reset OTP, below-75% CSV export by department, feedback workflow (<code>open</code> / <code>reviewed</code> / <code>resolved</code>), pagination, and audit log CSV export.</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
         <section id="rules" className="card doc-section doc-tone-green doc-reveal" style={{ animationDelay: '140ms' }}>
           <div className="doc-sec-head">
             <span className="doc-badge"><Calculator size={16} /> 03</span>
@@ -185,7 +240,7 @@ export default function ProjectDocsPage() {
               <h3>Backend &amp; Database</h3>
               <ul className="doc-list">
                 <li><strong>Node.js + Express 5 + TypeScript:</strong> Split into routes, controllers, and services so each file has one clear job.</li>
-                <li><strong>Neon PostgreSQL:</strong> Hosted SQL database with SSL, pooling, and migrations (<code>001–010</code>).</li>
+                <li><strong>Neon PostgreSQL:</strong> Hosted SQL database with SSL, pooling, and migrations (<code>001–011</code>).</li>
                 <li><strong>Zod validation:</strong> Checks every request body and query before touching the database.</li>
                 <li><strong>Brevo API:</strong> Sends 6-digit OTP emails for registration and password resets.</li>
                 <li><strong>PWA support:</strong> Web manifest and service worker for phone home-screen install.</li>
@@ -219,6 +274,7 @@ export default function ProjectDocsPage() {
                 <tr><td><code>curaj_schools</code> / <code>departments</code> / <code>programs</code></td><td>Dynamic university catalog managed from <code>/admin</code> that powers signup dropdowns (14 schools, 37 departments, 63 programs).</td></tr>
                 <tr><td><code>announcements</code></td><td>Broadcast notice banners posted by admins to appear on every student&apos;s dashboard with optional expiry dates.</td></tr>
                 <tr><td><code>university_holidays</code></td><td>Central university holidays &amp; exam dates managed from <code>/admin</code> and synced to every student&apos;s calendar.</td></tr>
+                <tr><td><code>site_views</code></td><td>Privacy-friendly daily website view counts (one row per IST date, no personal data stored).</td></tr>
                 <tr><td><code>admin_audit_logs</code></td><td>Record of every admin action (sign-in, edits, unlocks, reset requests, deletions, exports) with time and IP.</td></tr>
               </tbody>
             </table>
@@ -233,7 +289,7 @@ export default function ProjectDocsPage() {
           <pre className="doc-tree">{`AttendX/
 ├── backend/                  # Express REST API + PostgreSQL
 │   ├── db/
-│   │   ├── migrations/       # Sequential SQL changes (001 through 010)
+│   │   ├── migrations/       # Sequential SQL changes (001 through 011)
 │   │   └── schema.sql        # Full reference schema
 │   ├── src/
 │   │   ├── config/           # Environment checks, Neon DB pool, migration runner
@@ -272,7 +328,7 @@ export default function ProjectDocsPage() {
             <li><code>/api/timetable</code> — Manage weekly classes with automatic clash detection.</li>
             <li><code>/api/notifications</code> — List alerts and mark individual or all alerts as read.</li>
             <li><code>/api/semesters</code> — Switch between semesters and manage start/end dates.</li>
-            <li><code>/api/catalog</code> &amp; <code>/api/info/*</code> — Live CURAJ schools/departments/programs, active broadcast announcements, and university holidays.</li>
+            <li><code>/api/catalog</code> &amp; <code>/api/info/*</code> — Live CURAJ schools/departments/programs, active broadcast announcements, university holidays, and public daily view counter (<code>POST /api/info/view</code>).</li>
             <li><code>/api/feedback</code> — Save student feedback (signed in or anonymous).</li>
             <li><code>/api/admin/*</code> — Separate admin login, KPIs, 14/30-day activity charts, system health, student/semester/subject management, catalog/announcements/holidays CRUD, feedback workflow, CSV exports, and audit logs.</li>
           </ul>
@@ -287,12 +343,15 @@ export default function ProjectDocsPage() {
             <div className="doc-mini">
               <h3>How student data is kept safe</h3>
               <ul className="doc-list">
-                <li>Passwords are hashed with <code>bcryptjs</code> (never stored as plain text).</li>
-                <li>Sessions use <code>HttpOnly</code> cookies and are revoked immediately on logout or password reset.</li>
-                <li>Every database query is parameterized to prevent SQL injection, and foreign keys isolate each student&apos;s data.</li>
-                <li>Repeated failed logins temporarily lock the account, and all forms are rate-limited and validated.</li>
-                <li>Verified profile details (enrollment, name, department, and email) are locked on both frontend and backend after signup.</li>
-                <li>Admin access uses separate credentials, a stricter cookie, and logs every action in <code>admin_audit_logs</code>.</li>
+                <li>Passwords are hashed with <code>bcryptjs</code> (cost 12, never stored as plain text) with constant-time dummy comparison.</li>
+                <li>Sessions use 30-day <code>HttpOnly</code>, <code>SameSite=Lax</code>, <code>Secure</code> (prod) JWT cookies with instant <code>token_version</code> revocation on logout, password change, or reset.</li>
+                <li>All state-changing requests require a session-bound HMAC <code>X-CSRF-Token</code> header.</li>
+                <li>OTPs (signup &amp; password reset) are stored solely as HMAC-SHA256 hashes with 10-min expiry, 60s cooldown, 5-attempt cap, and isolated by <code>purpose</code>.</li>
+                <li>Every database query is parameterized to prevent SQL injection, and composite foreign keys isolate each student&apos;s data.</li>
+                <li>Repeated failed logins (5 tries) lock the account for 30 minutes; auth &amp; admin routes use strict rate limiters and Zod input validation.</li>
+                <li>Verified profile details (enrollment, name, department, and email) are locked on both frontend and backend (<code>403</code>) after signup.</li>
+                <li>CSV exports neutralize formula-injection characters (<code>=</code>, <code>+</code>, <code>-</code>, <code>@</code>, tab, CR) so spreadsheets open safely.</li>
+                <li>Admin access uses separate credentials, a stricter <code>SameSite=Strict</code> cookie, and logs every action in <code>admin_audit_logs</code>.</li>
               </ul>
             </div>
             <div className="doc-mini">
