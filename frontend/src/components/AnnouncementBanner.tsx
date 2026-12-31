@@ -14,7 +14,9 @@ const DISMISSED_KEY = 'attendx_dismissed_announcements';
 function readDismissed(): number[] {
   try {
     const raw = localStorage.getItem(DISMISSED_KEY);
-    return raw ? JSON.parse(raw) : [];
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((id): id is number => typeof id === 'number') : [];
   } catch {
     return [];
   }
@@ -50,32 +52,11 @@ export default function AnnouncementBanner() {
     <div style={{ display: 'grid', gap: '0.6rem', marginBottom: '1rem' }}>
       {visible.map((item) => {
         const Icon = item.tone === 'warning' ? AlertTriangle : item.tone === 'success' ? CheckCircle2 : Info;
-        const bg =
-          item.tone === 'warning'
-            ? 'var(--peach)'
-            : item.tone === 'success'
-              ? 'var(--green)'
-              : '#eef3f9';
-        const fg =
-          item.tone === 'warning'
-            ? 'var(--peach-ink)'
-            : item.tone === 'success'
-              ? 'var(--green-ink)'
-              : 'var(--navy)';
         return (
           <section
             key={item.id}
             role="status"
-            className="card"
-            style={{
-              display: 'flex',
-              alignItems: 'flex-start',
-              gap: '0.75rem',
-              padding: '0.85rem 1.05rem',
-              background: bg,
-              color: fg,
-              borderColor: 'transparent',
-            }}
+            className={`card announcement-banner ${item.tone}`}
           >
             <Icon size={18} style={{ flexShrink: 0, marginTop: 2 }} />
             <div style={{ flex: 1 }}>
@@ -87,7 +68,7 @@ export default function AnnouncementBanner() {
               className="icon-button"
               onClick={() => dismiss(item.id)}
               aria-label={`Dismiss ${item.title}`}
-              style={{ color: fg }}
+              style={{ color: 'inherit' }}
             >
               <X size={16} />
             </button>

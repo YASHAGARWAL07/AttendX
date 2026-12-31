@@ -54,12 +54,14 @@ export default function AdminCatalogTab() {
   const load = useCallback(async () => {
     const data = await api.get<{ schools: CatalogSchool[] }>('/admin/catalog');
     setSchools(data.schools);
-    if (data.schools.length > 0 && !deptSchoolId) {
-      setDeptSchoolId(data.schools[0].id);
-      const firstDept = data.schools[0].departments[0];
-      if (firstDept && !progDeptId) setProgDeptId(firstDept.id);
-    }
-  }, [deptSchoolId, progDeptId]);
+    setDeptSchoolId((prev) =>
+      data.schools.some((s) => s.id === prev) ? prev : (data.schools[0]?.id ?? 0),
+    );
+    const allDepts = data.schools.flatMap((s) => s.departments);
+    setProgDeptId((prev) =>
+      allDepts.some((d) => d.id === prev) ? prev : (allDepts[0]?.id ?? 0),
+    );
+  }, []);
 
   useEffect(() => {
     load().catch(() => setSchools([]));

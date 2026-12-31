@@ -19,6 +19,18 @@
 }
 .streak svg { color: var(--saffron); flex-shrink: 0; }
 :root[data-theme='dark'] .streak { background: #1e242c; border-color: #3a3022; }
+.announcement-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.85rem 1.05rem;
+  border-color: transparent;
+}
+.announcement-banner.info { background: #eef3f9; color: #142b49; }
+.announcement-banner.warning { background: var(--peach); color: var(--peach-ink); }
+.announcement-banner.success { background: var(--green); color: var(--green-ink); }
+:root[data-theme='dark'] .announcement-banner.info { background: #1d2d44; color: #dbeafe; }
+
 .today-card { border-top: 3px solid var(--navy); }
 :root[data-theme='dark'] .today-card { border-top-color: var(--saffron); }
 .dashboard aside .list li { flex-direction: column; align-items: flex-start; }

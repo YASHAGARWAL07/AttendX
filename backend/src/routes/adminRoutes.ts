@@ -359,8 +359,8 @@ export const adminRoutes = Router()
   })
   .delete('/semesters/:id', requireAdmin, async (req, res) => {
     const id = idParam(req);
-    const [current] = await query<{ id: number; user_id: number; name: string }>(
-      'SELECT id, user_id, name FROM semesters WHERE id = $1',
+    const [current] = await query<{ id: number; user_id: number; name: string; is_active: boolean }>(
+      'SELECT id, user_id, name, is_active FROM semesters WHERE id = $1',
       [id],
     );
     if (!current) throw notFound('Semester');
@@ -370,6 +370,13 @@ export const adminRoutes = Router()
     );
     if (count <= 1) throw new HttpError(400, "Cannot delete a student's only semester.");
     await query('DELETE FROM semesters WHERE id = $1', [id]);
+    if (current.is_active) {
+      await query(
+        `UPDATE semesters SET is_active = true
+         WHERE id = (SELECT id FROM semesters WHERE user_id = $1 ORDER BY id DESC LIMIT 1)`,
+        [current.user_id],
+      );
+    }
     await logAdminAction(req, 'student_semester_deleted', 'semester', id, current.name);
     res.status(204).end();
   })

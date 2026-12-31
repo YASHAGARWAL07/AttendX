@@ -369,7 +369,8 @@ export default function AdminPage() {
   }, [data, search, studentFilter, studentDeptFilter]);
 
   const studentTotalPages = Math.max(1, Math.ceil(filteredStudents.length / STUDENTS_PER_PAGE));
-  const pagedStudents = filteredStudents.slice((studentPage - 1) * STUDENTS_PER_PAGE, studentPage * STUDENTS_PER_PAGE);
+  const safeStudentPage = Math.min(studentPage, studentTotalPages);
+  const pagedStudents = filteredStudents.slice((safeStudentPage - 1) * STUDENTS_PER_PAGE, safeStudentPage * STUDENTS_PER_PAGE);
 
   const filteredFeedback = useMemo(() => {
     if (!data) return [];
@@ -381,7 +382,8 @@ export default function AdminPage() {
   }, [data, fbCategory, fbStatus]);
 
   const auditTotalPages = Math.max(1, Math.ceil((data?.auditLogs.length ?? 0) / AUDIT_PER_PAGE));
-  const pagedAuditLogs = (data?.auditLogs ?? []).slice((auditPage - 1) * AUDIT_PER_PAGE, auditPage * AUDIT_PER_PAGE);
+  const safeAuditPage = Math.min(auditPage, auditTotalPages);
+  const pagedAuditLogs = (data?.auditLogs ?? []).slice((safeAuditPage - 1) * AUDIT_PER_PAGE, safeAuditPage * AUDIT_PER_PAGE);
 
   if (checking) return <Loader />;
 
@@ -634,10 +636,10 @@ export default function AdminPage() {
             </div>
             {studentTotalPages > 1 && (
               <div className="actions" style={{ justifyContent: 'space-between', marginTop: '0.85rem' }}>
-                <small className="muted">Page {studentPage} of {studentTotalPages}</small>
+                <small className="muted">Page {safeStudentPage} of {studentTotalPages}</small>
                 <div className="actions">
-                  <button type="button" className="button chip" disabled={studentPage <= 1} onClick={() => setStudentPage((p) => p - 1)}>Prev</button>
-                  <button type="button" className="button chip" disabled={studentPage >= studentTotalPages} onClick={() => setStudentPage((p) => p + 1)}>Next</button>
+                  <button type="button" className="button chip" disabled={safeStudentPage <= 1} onClick={() => setStudentPage(Math.max(1, safeStudentPage - 1))}>Prev</button>
+                  <button type="button" className="button chip" disabled={safeStudentPage >= studentTotalPages} onClick={() => setStudentPage(Math.min(studentTotalPages, safeStudentPage + 1))}>Next</button>
                 </div>
               </div>
             )}
@@ -759,10 +761,10 @@ export default function AdminPage() {
                 </div>
                 {auditTotalPages > 1 && (
                   <div className="actions" style={{ justifyContent: 'space-between', marginTop: '0.85rem' }}>
-                    <small className="muted">Page {auditPage} of {auditTotalPages}</small>
+                    <small className="muted">Page {safeAuditPage} of {auditTotalPages}</small>
                     <div className="actions">
-                      <button type="button" className="button chip" disabled={auditPage <= 1} onClick={() => setAuditPage((p) => p - 1)}>Prev</button>
-                      <button type="button" className="button chip" disabled={auditPage >= auditTotalPages} onClick={() => setAuditPage((p) => p + 1)}>Next</button>
+                      <button type="button" className="button chip" disabled={safeAuditPage <= 1} onClick={() => setAuditPage(Math.max(1, safeAuditPage - 1))}>Prev</button>
+                      <button type="button" className="button chip" disabled={safeAuditPage >= auditTotalPages} onClick={() => setAuditPage(Math.min(auditTotalPages, safeAuditPage + 1))}>Next</button>
                     </div>
                   </div>
                 )}
