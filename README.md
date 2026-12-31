@@ -7,6 +7,14 @@
 **Stay aware. Stay eligible.**  
 A full-stack, subject-wise attendance tracker and planner built for students of **Central University of Rajasthan (CURAJ)**.
 
+### Live Links
+| Resource | URL |
+| --- | --- |
+| **Web App** | [https://attendx-curaj.onrender.com](https://attendx-curaj.onrender.com/) |
+| **Admin Panel** | [https://attendx-curaj.onrender.com/admin](https://attendx-curaj.onrender.com/admin) |
+| **API Health Check** | [https://attendx-curaj.onrender.com/api/health](https://attendx-curaj.onrender.com/api/health) |
+| **Project Docs** | [https://attendx-curaj.onrender.com/docs](https://attendx-curaj.onrender.com/docs) |
+
 AttendX is designed around one strict rule enforced everywhere — in the UI, calculations, REST API, and PostgreSQL schema:
 
 > **Every subject must independently maintain at least 75% attendance.**  
@@ -296,7 +304,9 @@ Admin access is disabled (`503`) by default until both `ADMIN_USERNAME` and `ADM
 
 ## Documentation & Links
 
-- **In-app walkthrough:** `/docs` (linked from `/about`)
+- **Live App:** [attendx-curaj.onrender.com](https://attendx-curaj.onrender.com/)
+- **Admin Panel:** [attendx-curaj.onrender.com/admin](https://attendx-curaj.onrender.com/admin)
+- **In-app walkthrough:** [attendx-curaj.onrender.com/docs](https://attendx-curaj.onrender.com/docs) (also linked from `/about`)
 - **API reference:** [`docs/API.md`](docs/API.md)
 - **Design notes:** [`docs/DESIGN.md`](docs/DESIGN.md)
 

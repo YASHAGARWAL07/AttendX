@@ -60,6 +60,14 @@ export default function ProjectDocsPage() {
               <a key={href} href={href} className="docs-toc-link">{label}</a>
             ))}
           </nav>
+          <div className="actions" style={{ justifyContent: 'center', marginTop: '1rem', flexWrap: 'wrap' }}>
+            <a href="https://attendx-curaj.onrender.com/" target="_blank" rel="noreferrer" className="button primary">
+              Open Live App
+            </a>
+            <Link to="/admin" className="button">
+              Admin Panel
+            </Link>
+          </div>
         </section>
 
         <section id="problem" className="card doc-section doc-tone-peach doc-reveal" style={{ animationDelay: '60ms' }}>
