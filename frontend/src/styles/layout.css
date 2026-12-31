@@ -1,0 +1,144 @@
+.shell { display: flex; min-height: 100dvh; }
+
+.sidebar {
+  width: 240px;
+  flex-shrink: 0;
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  padding: 1.5rem 1rem;
+  background: var(--white);
+  border-right: 1px solid var(--line);
+}
+.sidebar-head { display: flex; justify-content: space-between; align-items: center; padding-left: 0.5rem; }
+.sidebar nav { display: flex; flex-direction: column; gap: 0.2rem; }
+
+.nav-link {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.6rem 0.75rem;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--muted);
+  font-weight: 500;
+  text-decoration: none;
+  text-align: left;
+  transition: background-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
+}
+.nav-link:hover { background: var(--cream); color: var(--navy); transform: translateX(2px); }
+.nav-link.active { background: var(--navy); color: var(--white); transform: none; }
+.logout { margin-top: auto; }
+
+.logo { display: inline-flex; align-items: center; gap: 0.5rem; text-decoration: none; font: 700 1.35rem 'Playfair Display', serif; }
+.logo b { color: var(--saffron); }
+
+.main { flex: 1; min-width: 0; }
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.65rem;
+  padding: 0.85rem 2.25rem;
+  border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--cream) 88%, transparent);
+}
+.avatar {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--saffron);
+  color: #142b49;
+  font-weight: 600;
+  text-decoration: none;
+  transition: transform 0.15s ease;
+}
+.avatar:hover { transform: scale(1.04); }
+.menu-button { display: none; }
+.content {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 1.5rem 2.25rem 3.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.65rem;
+}
+
+.page-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; }
+.page-header h1, .page-header p { margin: 0; }
+.actions { display: flex; align-items: center; flex-wrap: wrap; gap: 0.4rem; }
+.section-head { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem; }
+.section-head h2, .section-head h3 { margin: 0; }
+.section-head select { width: auto; max-width: 55%; }
+
+.bell { position: relative; }
+.count {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  min-width: 17px;
+  border-radius: 99px;
+  background: var(--saffron);
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 17px;
+}
+.popover { position: absolute; right: -44px; top: 44px; z-index: 30; width: min(340px, calc(100vw - 2rem)); max-height: 70vh; overflow-y: auto; }
+.alert { padding: 0.6rem 0; border-top: 1px solid var(--line); }
+.alert.read { color: var(--muted); }
+.alert p { margin: 0; }
+
+.bottom-nav { display: none; }
+
+@media (max-width: 860px) {
+  .menu-button { display: inline-grid; }
+  .topbar { padding: 0.75rem 1rem; }
+  .topbar .menu-button { margin-right: auto; }
+  .topbar > span { display: none; }
+  .content { padding: 1.25rem 1rem 5.5rem; }
+  .bottom-nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 30;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    padding: 0.45rem 0.35rem calc(0.45rem + env(safe-area-inset-bottom));
+    background: var(--white);
+    border-top: 1px solid var(--line);
+    box-shadow: 0 -4px 16px rgb(20 43 73 / 6%);
+  }
+  .bottom-nav-link {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.2rem;
+    padding: 0.35rem 0.15rem;
+    border-radius: 10px;
+    color: var(--muted);
+    font-size: 0.7rem;
+    font-weight: 500;
+    text-decoration: none;
+    transition: color 0.15s ease, background-color 0.15s ease;
+  }
+  .bottom-nav-link.active {
+    color: var(--navy);
+    background: var(--cream);
+  }
+  :root[data-theme='dark'] .bottom-nav-link.active {
+    color: var(--saffron);
+    background: #1c2c44;
+  }
+  .toasts { bottom: 4.8rem; }
+  .sidebar { position: fixed; z-index: 40; left: 0; transform: translateX(-100%); visibility: hidden; transition: transform 0.2s, visibility 0.2s; }
+  .sidebar.open { transform: none; visibility: visible; }
+  .backdrop { position: fixed; inset: 0; z-index: 35; background: rgb(20 43 73 / 35%); }
+}

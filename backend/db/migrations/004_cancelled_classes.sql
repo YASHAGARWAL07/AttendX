@@ -1,0 +1,5 @@
+-- Allow marking classes as 'cancelled' (holidays / cancelled lectures).
+-- Cancelled records do not count toward attended or conducted totals.
+ALTER TABLE attendance_records DROP CONSTRAINT IF EXISTS attendance_records_status_check;
+ALTER TABLE attendance_records ADD CONSTRAINT attendance_records_status_check
+  CHECK (status IN ('present', 'absent', 'cancelled'));

@@ -1,0 +1,17 @@
+{
+  "name": "AttendX — CURAJ Attendance Tracker",
+  "short_name": "AttendX",
+  "description": "Subject-wise 75% attendance tracking built for CURAJ students.",
+  "start_url": "/dashboard",
+  "display": "standalone",
+  "background_color": "#FAF7F0",
+  "theme_color": "#142B49",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

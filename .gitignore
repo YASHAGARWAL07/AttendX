@@ -1,0 +1,19 @@
+# secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# dependencies and builds
+node_modules/
+dist/
+*.tsbuildinfo
+coverage/
+
+# logs and local files
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
