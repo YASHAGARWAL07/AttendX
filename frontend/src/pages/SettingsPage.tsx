@@ -27,7 +27,11 @@ export default function SettingsPage() {
             </button>
             <Link to="/about" className="button">About</Link>
             <Link to="/feedback" className="button">Feedback</Link>
+            <a href="mailto:yashagarwal.connect@gmail.com" className="button">Contact us</a>
           </div>
+          <p className="muted" style={{ marginTop: '0.75rem', marginBottom: 0, fontSize: '0.88rem' }}>
+            Contact us: <a href="mailto:yashagarwal.connect@gmail.com">yashagarwal.connect@gmail.com</a>
+          </p>
         </section>
       </div>
     </>

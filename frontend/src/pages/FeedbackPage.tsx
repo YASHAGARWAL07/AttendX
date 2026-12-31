@@ -117,6 +117,10 @@ export default function FeedbackPage() {
             </form>
           )}
         </div>
+        <p className="muted" style={{ textAlign: 'center', marginTop: '1rem', fontSize: '0.9rem' }}>
+          Need direct help or profile corrections? Contact us at{' '}
+          <a href="mailto:yashagarwal.connect@gmail.com">yashagarwal.connect@gmail.com</a>.
+        </p>
       </main>
     </div>
   );

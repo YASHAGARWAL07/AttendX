@@ -308,6 +308,7 @@ Admin access is disabled (`503`) by default until both `ADMIN_USERNAME` and `ADM
 - **Admin Panel:** [attendx-curaj.onrender.com/admin](https://attendx-curaj.onrender.com/admin)
 - **In-app walkthrough:** [attendx-curaj.onrender.com/docs](https://attendx-curaj.onrender.com/docs) (also linked from `/about`)
 - **API reference:** [`docs/API.md`](docs/API.md)
+- **Contact:** [yashagarwal.connect@gmail.com](mailto:yashagarwal.connect@gmail.com)
 - **Design notes:** [`docs/DESIGN.md`](docs/DESIGN.md)
 
 Made with ❤️ for CURAJ students by [Yash Agarwal](https://yashagarwalportfolio-roan.vercel.app/).

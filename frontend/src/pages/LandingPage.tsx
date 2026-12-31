@@ -91,6 +91,7 @@ export default function LandingPage() {
         <div className="actions">
           <Link to="/about">About</Link>
           <Link to="/feedback">Feedback</Link>
+          <a href="mailto:yashagarwal.connect@gmail.com">Contact us</a>
         </div>
       </footer>
     </div>
