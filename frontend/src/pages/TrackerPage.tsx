@@ -16,6 +16,7 @@ export default function TrackerPage() {
   const [filter, setFilter] = useState(0);
   const [limit, setLimit] = useState(20);
 
+  const isFuture = date > today();
   const subject = subjects.find((s) => s.id === subjectId) ?? subjects[0];
   const record = records.find((r) => r.subjectId === subject?.id && r.date === date && r.slot === slot);
   const history = filter ? records.filter((r) => r.subjectId === filter) : records;
@@ -57,8 +58,12 @@ export default function TrackerPage() {
             </select>
           </Field>
         </div>
-        <MarkButtons subjectId={subject.id} date={date} slot={slot} record={record} label={subject.name} />
-        {record && <p className="muted">Already marked {record.status}. Choose the other button to correct it.</p>}
+        {isFuture ? (
+          <p className="error" role="alert">You can&apos;t mark attendance in advance for a future date.</p>
+        ) : (
+          <MarkButtons subjectId={subject.id} date={date} slot={slot} record={record} label={subject.name} />
+        )}
+        {!isFuture && record && <p className="muted">Already marked {record.status}. Choose the other button to correct it.</p>}
       </section>
 
       <section className="card">

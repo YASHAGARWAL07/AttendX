@@ -24,11 +24,13 @@ export default function CalendarPage() {
           <h2>{formatDate(date, { weekday: 'long', day: 'numeric', month: 'long' })}</h2>
           <h3>Recorded</h3>
           <RecordList records={records.filter((r) => r.date === date)} showDate={false} />
-          {date <= today() && (
+          {date <= today() ? (
             <>
               <h3>Timetable</h3>
               <DaySchedule date={date} />
             </>
+          ) : (
+            <p className="muted">You can&apos;t mark attendance in advance for future dates.</p>
           )}
         </section>
       </div>

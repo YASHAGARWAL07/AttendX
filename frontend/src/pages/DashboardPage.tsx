@@ -1,5 +1,5 @@
 import { CalendarCheck2, Clock3, GraduationCap, Info, Plus } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { formatPercentage } from '../../../shared/attendance';
 import DaySchedule from '../components/DaySchedule';
@@ -10,13 +10,28 @@ import SubjectCard from '../components/SubjectCard';
 import SubjectForm from '../components/SubjectForm';
 import { useAuth } from '../context/AuthContext';
 import { useData } from '../context/DataContext';
-import { formatDate, today } from '../utils/date';
+import { today } from '../utils/date';
 import { nextUpcomingClass, overall, scheduleFor, smartTip, streak } from '../utils/insights';
 
-function greeting() {
-  const hour = new Date().getHours();
+function greeting(hour: number) {
   if (hour < 12) return 'Good morning';
   return hour < 17 ? 'Good afternoon' : 'Good evening';
+}
+
+function formatNow(now: Date) {
+  const datePart = now.toLocaleDateString('en-IN', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
+  const timePart = now.toLocaleTimeString('en-IN', {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: true,
+  });
+  return `${datePart} · ${timePart}`;
 }
 
 export default function DashboardPage() {
@@ -24,8 +39,14 @@ export default function DashboardPage() {
   const { subjects, records, timetable } = useData();
   const [adding, setAdding] = useState(false);
   const [importing, setImporting] = useState(false);
+  const [now, setNow] = useState(() => new Date());
   const navigate = useNavigate();
   const prefs = readOnboardingPrefs();
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(new Date()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   const total = overall(subjects);
   const schedule = scheduleFor(today(), timetable, records);
@@ -37,8 +58,8 @@ export default function DashboardPage() {
     <>
       <header className="page-header">
         <div>
-          <h1>{greeting()}, {user?.name.split(' ')[0]}</h1>
-          <p className="muted">{formatDate(today(), { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+          <h1>{greeting(now.getHours())}, {user?.name.split(' ')[0]}</h1>
+          <p className="muted" aria-live="off">{formatNow(now)}</p>
         </div>
       </header>
 
